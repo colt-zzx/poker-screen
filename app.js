@@ -6,6 +6,14 @@
   const PLAYER_COUNT = 8;
   const STORAGE_KEY = 'poker_zhaopengyou_state_v1';
   const TAP_WINDOW_MS = 320;
+  const DRAG_THRESHOLD_PX = 14;
+
+  const TRUMP_SUITS = {
+    spade: { symbol: '♠', label: '黑桃', isRed: false },
+    heart: { symbol: '♥', label: '红桃', isRed: true },
+    club: { symbol: '♣', label: '梅花', isRed: false },
+    diamond: { symbol: '♦', label: '方块', isRed: true },
+  };
 
   const OUTCOME_CONFIG = {
     banker_win: { label: '庄+朋友获胜', target: 'banker_and_friends', delta: 1 },
@@ -25,9 +33,14 @@
       })),
       bankerId: null,
       friendIds: [],
+      trumpSuit: null,
       history: [],
       undoStack: [],
     };
+  }
+
+  function clampRank(index) {
+    return Math.max(0, Math.min(MAX_RANK_INDEX, index));
   }
 
   function loadState() {
@@ -40,12 +53,13 @@
       }
       return {
         players: parsed.players.map((p, i) => ({
-          id: i,
+          id: typeof p.id === 'number' ? p.id : i,
           name: typeof p.name === 'string' && p.name.trim() ? p.name.trim() : `玩家${i + 1}`,
           rankIndex: clampRank(Number(p.rankIndex) || 0),
         })),
         bankerId: typeof parsed.bankerId === 'number' ? parsed.bankerId : null,
         friendIds: Array.isArray(parsed.friendIds) ? parsed.friendIds : [],
+        trumpSuit: typeof parsed.trumpSuit === 'string' && TRUMP_SUITS[parsed.trumpSuit] ? parsed.trumpSuit : null,
         history: Array.isArray(parsed.history) ? parsed.history : [],
         undoStack: Array.isArray(parsed.undoStack) ? parsed.undoStack : [],
       };
@@ -62,8 +76,8 @@
     }
   }
 
-  function clampRank(index) {
-    return Math.max(0, Math.min(MAX_RANK_INDEX, index));
+  function getPlayerById(id) {
+    return state.players.find((p) => p.id === id) || null;
   }
 
   function snapshotForUndo() {
@@ -71,6 +85,7 @@
       players: state.players.map((p) => ({ ...p })),
       bankerId: state.bankerId,
       friendIds: [...state.friendIds],
+      trumpSuit: state.trumpSuit,
       history: state.history.map((h) => ({ ...h })),
     };
   }
@@ -78,15 +93,30 @@
   let state = loadState();
   let editingNamePlayerId = null;
   let isHistoryOpen = false;
+  let suppressNextClick = false;
 
-  // 多击手势状态：区分双击（朋友）与三击（庄家）
-  const tapTrackers = Array.from({ length: PLAYER_COUNT }, () => ({
-    count: 0,
-    timer: null,
-  }));
+  // 多击手势状态：单击选主花色，双击朋友，三击庄家
+  const tapTrackers = new Map();
+  function getTapTracker(playerId) {
+    if (!tapTrackers.has(playerId)) {
+      tapTrackers.set(playerId, { count: 0, timer: null });
+    }
+    return tapTrackers.get(playerId);
+  }
+
+  // 拖拽换位状态（兼容鼠标与触屏）
+  const dragState = {
+    active: false,
+    moving: false,
+    sourceId: null,
+    targetId: null,
+    startX: 0,
+    startY: 0,
+  };
 
   // DOM 引用
   const roundPill = document.getElementById('roundPill');
+  const trumpPill = document.getElementById('trumpPill');
   const playersRow = document.getElementById('playersRow');
   const ranksRow = document.getElementById('ranksRow');
   const undoBtn = document.getElementById('undoBtn');
@@ -110,6 +140,11 @@
   const resetModal = document.getElementById('resetModal');
   const resetCancelBtn = document.getElementById('resetCancelBtn');
   const resetConfirmBtn = document.getElementById('resetConfirmBtn');
+
+  const trumpModal = document.getElementById('trumpModal');
+  const trumpOptions = Array.from(document.querySelectorAll('.trump-option'));
+  const trumpClearBtn = document.getElementById('trumpClearBtn');
+  const trumpCancelBtn = document.getElementById('trumpCancelBtn');
 
   const ascendOverlay = document.getElementById('ascendOverlay');
   const confettiLayer = document.getElementById('confettiLayer');
@@ -142,7 +177,12 @@
   }
 
   function handlePlayerCardTap(playerId) {
-    const tracker = tapTrackers[playerId];
+    if (suppressNextClick) {
+      suppressNextClick = false;
+      return;
+    }
+
+    const tracker = getTapTracker(playerId);
     tracker.count += 1;
 
     if (tracker.timer) {
@@ -162,8 +202,35 @@
       tracker.timer = null;
       if (finalCount === 2) {
         toggleFriend(playerId);
+      } else if (finalCount === 1) {
+        openTrumpModal();
       }
     }, TAP_WINDOW_MS);
+  }
+
+  function reorderPlayers(sourceId, targetId) {
+    if (sourceId === targetId) return;
+    const fromIdx = state.players.findIndex((p) => p.id === sourceId);
+    const toIdx = state.players.findIndex((p) => p.id === targetId);
+    if (fromIdx === -1 || toIdx === -1) return;
+
+    const [moved] = state.players.splice(fromIdx, 1);
+    state.players.splice(toIdx, 0, moved);
+    saveState();
+    render();
+  }
+
+  function findNextIdleBankerId(prevBankerId, friendSet) {
+    const bankerIdx = state.players.findIndex((p) => p.id === prevBankerId);
+    if (bankerIdx === -1) return null;
+
+    for (let offset = 1; offset < PLAYER_COUNT; offset += 1) {
+      const candidate = state.players[(bankerIdx + offset) % PLAYER_COUNT];
+      if (!friendSet.has(candidate.id)) {
+        return candidate.id;
+      }
+    }
+    return state.players[(bankerIdx + 1) % PLAYER_COUNT].id;
   }
 
   // 结算一局
@@ -177,7 +244,11 @@
       state.undoStack.shift();
     }
 
-    const ranksBefore = state.players.map((p) => p.rankIndex);
+    const ranksBeforeById = {};
+    state.players.forEach((p) => {
+      ranksBeforeById[p.id] = p.rankIndex;
+    });
+
     const friendSet = new Set(state.friendIds);
     const ascendedNames = [];
 
@@ -198,7 +269,10 @@
       }
     });
 
-    const ranksAfter = state.players.map((p) => p.rankIndex);
+    const ranksAfterById = {};
+    state.players.forEach((p) => {
+      ranksAfterById[p.id] = p.rankIndex;
+    });
 
     state.history.push({
       round: state.history.length + 1,
@@ -206,15 +280,17 @@
       outcomeLabel: config.label,
       bankerId: state.bankerId,
       friendIds: [...state.friendIds],
-      ranksBefore,
-      ranksAfter,
+      trumpSuit: state.trumpSuit,
+      ranksBeforeById,
+      ranksAfterById,
     });
 
-    // 前三个按钮（庄+朋友胜）：庄家不变（连庄），仅取消朋友设置；后三个按钮（闲家胜）：庄家与朋友均取消
+    // 前三个按钮（庄+朋友胜）：庄家不变（连庄）；后三个按钮（闲家胜）：从上把庄家左到右的下一个闲家自动设庄
     if (!outcomeKey.startsWith('banker_')) {
-      state.bankerId = null;
+      state.bankerId = findNextIdleBankerId(state.bankerId, friendSet);
     }
     state.friendIds = [];
+    state.trumpSuit = null;
 
     saveState();
     render();
@@ -265,6 +341,7 @@
     state.players = prev.players;
     state.bankerId = prev.bankerId;
     state.friendIds = prev.friendIds;
+    state.trumpSuit = prev.trumpSuit ?? null;
     state.history = prev.history;
     saveState();
     render();
@@ -276,6 +353,7 @@
     });
     state.bankerId = null;
     state.friendIds = [];
+    state.trumpSuit = null;
     state.history = [];
     state.undoStack = [];
     saveState();
@@ -293,6 +371,21 @@
   function renderHeader() {
     roundPill.textContent = `第 ${state.history.length + 1} 局`;
     undoBtn.disabled = state.undoStack.length === 0;
+
+    trumpPill.classList.remove('is-red', 'is-black');
+    if (state.trumpSuit && TRUMP_SUITS[state.trumpSuit]) {
+      const suit = TRUMP_SUITS[state.trumpSuit];
+      trumpPill.textContent = `本局主：${suit.symbol} ${suit.label}`;
+      trumpPill.classList.add(suit.isRed ? 'is-red' : 'is-black');
+    } else {
+      trumpPill.textContent = '本局主：未定';
+    }
+  }
+
+  function clearDragHighlights() {
+    playersRow.querySelectorAll('.player-card').forEach((el) => {
+      el.classList.remove('is-dragging', 'is-drag-over');
+    });
   }
 
   function renderPlayersAndRanks() {
@@ -305,9 +398,10 @@
       const isFriend = friendSet.has(player.id);
       const isAce = player.rankIndex === MAX_RANK_INDEX;
 
-      // 第1行：玩家卡
+      // 第1行：玩家卡（支持拖拽换位 + 单击选主 + 双击朋友 + 三击庄家）
       const pCard = document.createElement('div');
       pCard.className = 'player-card';
+      pCard.dataset.playerId = String(player.id);
       if (isBanker) pCard.classList.add('is-banker');
       else if (isFriend) pCard.classList.add('is-friend');
 
@@ -324,9 +418,20 @@
       editBtn.className = 'edit-name-btn';
       editBtn.title = '修改名字';
       editBtn.textContent = '✎';
+      editBtn.addEventListener('pointerdown', (e) => e.stopPropagation());
       editBtn.addEventListener('click', (e) => {
         e.stopPropagation();
         openNameModal(player.id);
+      });
+
+      pCard.addEventListener('pointerdown', (e) => {
+        if (e.button !== 0 && e.pointerType === 'mouse') return;
+        dragState.active = true;
+        dragState.moving = false;
+        dragState.sourceId = player.id;
+        dragState.targetId = null;
+        dragState.startX = e.clientX;
+        dragState.startY = e.clientY;
       });
 
       pCard.addEventListener('click', () => handlePlayerCardTap(player.id));
@@ -377,7 +482,8 @@
   }
 
   function renderOutcomeButtons() {
-    const hasBanker = state.bankerId !== null;
+    const banker = state.bankerId !== null ? getPlayerById(state.bankerId) : null;
+    const hasBanker = banker !== null;
     outcomeButtons.forEach((btn) => {
       btn.disabled = !hasBanker;
     });
@@ -386,10 +492,15 @@
       actionsStatus.textContent = '请先「三击」任意玩家设置为本局庄家，即可点亮结算按钮';
       actionsStatus.classList.remove('is-ready');
     } else {
-      const bankerName = state.players[state.bankerId].name;
-      const friendNames = state.friendIds.map((id) => state.players[id].name);
+      const friendNames = state.friendIds
+        .map((id) => getPlayerById(id))
+        .filter(Boolean)
+        .map((p) => p.name);
       const friendText = friendNames.length > 0 ? friendNames.join('、') : '暂未指定（可双击玩家设为朋友）';
-      actionsStatus.textContent = `当前庄家：${bankerName} ｜ 朋友：${friendText}`;
+      const suitText = state.trumpSuit && TRUMP_SUITS[state.trumpSuit]
+        ? `${TRUMP_SUITS[state.trumpSuit].symbol}${TRUMP_SUITS[state.trumpSuit].label}`
+        : '未定';
+      actionsStatus.textContent = `当前庄家：${banker.name} ｜ 朋友：${friendText} ｜ 主花色：${suitText}`;
       actionsStatus.classList.add('is-ready');
     }
   }
@@ -410,7 +521,6 @@
 
     historyEmpty.hidden = true;
 
-    // 表头
     const headRow = document.createElement('tr');
     ['局次', '胜负结果', ...state.players.map((p) => p.name)].forEach((text) => {
       const th = document.createElement('th');
@@ -420,14 +530,14 @@
     historyThead.innerHTML = '';
     historyThead.appendChild(headRow);
 
-    // 表体（最新一局在最上方）
     historyTbody.innerHTML = '';
     for (let i = total - 1; i >= 0; i -= 1) {
       const item = state.history[i];
       const tr = document.createElement('tr');
 
       const tdRound = document.createElement('td');
-      tdRound.textContent = `第 ${item.round} 局`;
+      const suitPrefix = item.trumpSuit && TRUMP_SUITS[item.trumpSuit] ? `${TRUMP_SUITS[item.trumpSuit].symbol} ` : '';
+      tdRound.textContent = `${suitPrefix}第 ${item.round} 局`;
       tr.appendChild(tdRound);
 
       const tdOutcome = document.createElement('td');
@@ -435,10 +545,14 @@
       tr.appendChild(tdOutcome);
 
       const friendSet = new Set(item.friendIds || []);
-      for (let pIdx = 0; pIdx < PLAYER_COUNT; pIdx += 1) {
+      state.players.forEach((player, pIdx) => {
         const td = document.createElement('td');
-        const before = item.ranksBefore[pIdx];
-        const after = item.ranksAfter[pIdx];
+        const before = item.ranksBeforeById
+          ? item.ranksBeforeById[player.id]
+          : item.ranksBefore?.[pIdx] ?? 0;
+        const after = item.ranksAfterById
+          ? item.ranksAfterById[player.id]
+          : item.ranksAfter?.[pIdx] ?? 0;
         const delta = after - before;
 
         td.appendChild(document.createTextNode(RANKS[after]));
@@ -450,12 +564,12 @@
           td.appendChild(deltaSpan);
         }
 
-        if (item.bankerId === pIdx) {
+        if (item.bankerId === player.id) {
           const tag = document.createElement('span');
           tag.className = 'history-role-tag history-role-banker';
           tag.textContent = '庄';
           td.appendChild(tag);
-        } else if (friendSet.has(pIdx)) {
+        } else if (friendSet.has(player.id)) {
           const tag = document.createElement('span');
           tag.className = 'history-role-tag history-role-friend';
           tag.textContent = '友';
@@ -463,16 +577,78 @@
         }
 
         tr.appendChild(td);
-      }
+      });
 
       historyTbody.appendChild(tr);
     }
   }
 
+  // 全局指针拖拽事件（支持拖拽玩家方块换位）
+  document.addEventListener('pointermove', (e) => {
+    if (!dragState.active) return;
+    const dx = e.clientX - dragState.startX;
+    const dy = e.clientY - dragState.startY;
+
+    if (!dragState.moving && Math.hypot(dx, dy) >= DRAG_THRESHOLD_PX) {
+      dragState.moving = true;
+      const tracker = getTapTracker(dragState.sourceId);
+      if (tracker.timer) {
+        clearTimeout(tracker.timer);
+        tracker.timer = null;
+      }
+      tracker.count = 0;
+
+      const sourceCard = playersRow.querySelector(`.player-card[data-player-id="${dragState.sourceId}"]`);
+      if (sourceCard) sourceCard.classList.add('is-dragging');
+    }
+
+    if (!dragState.moving) return;
+
+    const elUnder = document.elementFromPoint(e.clientX, e.clientY);
+    const targetCard = elUnder ? elUnder.closest('.player-card') : null;
+    const nextTargetId = targetCard ? Number(targetCard.dataset.playerId) : null;
+
+    if (dragState.targetId !== nextTargetId) {
+      playersRow.querySelectorAll('.player-card.is-drag-over').forEach((el) => el.classList.remove('is-drag-over'));
+      if (targetCard && nextTargetId !== dragState.sourceId) {
+        targetCard.classList.add('is-drag-over');
+      }
+      dragState.targetId = nextTargetId;
+    }
+  });
+
+  function finishDrag() {
+    if (!dragState.active) return;
+    const wasMoving = dragState.moving;
+    const sourceId = dragState.sourceId;
+    const targetId = dragState.targetId;
+
+    dragState.active = false;
+    dragState.moving = false;
+    dragState.sourceId = null;
+    dragState.targetId = null;
+    clearDragHighlights();
+
+    if (wasMoving) {
+      suppressNextClick = true;
+      setTimeout(() => {
+        suppressNextClick = false;
+      }, 80);
+      if (targetId !== null && targetId !== sourceId) {
+        reorderPlayers(sourceId, targetId);
+      }
+    }
+  }
+
+  document.addEventListener('pointerup', finishDrag);
+  document.addEventListener('pointercancel', finishDrag);
+
   // 弹窗逻辑：改名
   function openNameModal(playerId) {
+    const player = getPlayerById(playerId);
+    if (!player) return;
     editingNamePlayerId = playerId;
-    nameInput.value = state.players[playerId].name;
+    nameInput.value = player.name;
     nameModal.hidden = false;
     setTimeout(() => {
       nameInput.focus();
@@ -487,14 +663,45 @@
 
   function savePlayerName() {
     if (editingNamePlayerId === null) return;
+    const player = getPlayerById(editingNamePlayerId);
     const trimmed = nameInput.value.trim();
-    if (trimmed) {
-      state.players[editingNamePlayerId].name = trimmed;
+    if (player && trimmed) {
+      player.name = trimmed;
       saveState();
       render();
     }
     closeNameModal();
   }
+
+  // 弹窗逻辑：选择主花色
+  function openTrumpModal() {
+    trumpOptions.forEach((btn) => {
+      btn.classList.toggle('is-selected', btn.dataset.suit === state.trumpSuit);
+    });
+    trumpModal.hidden = false;
+  }
+
+  function closeTrumpModal() {
+    trumpModal.hidden = true;
+  }
+
+  trumpOptions.forEach((btn) => {
+    btn.addEventListener('click', () => {
+      state.trumpSuit = btn.dataset.suit;
+      saveState();
+      render();
+      closeTrumpModal();
+    });
+  });
+
+  trumpClearBtn.addEventListener('click', () => {
+    state.trumpSuit = null;
+    saveState();
+    render();
+    closeTrumpModal();
+  });
+
+  trumpCancelBtn.addEventListener('click', closeTrumpModal);
 
   // 事件绑定
   outcomeButtons.forEach((btn) => {
@@ -542,7 +749,7 @@
   });
 
   // 点击弹窗遮罩关闭
-  [nameModal, resetModal].forEach((backdrop) => {
+  [nameModal, resetModal, trumpModal].forEach((backdrop) => {
     backdrop.addEventListener('click', (e) => {
       if (e.target === backdrop) {
         backdrop.hidden = true;
