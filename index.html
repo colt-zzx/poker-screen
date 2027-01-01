@@ -17,12 +17,14 @@
           <p class="brand-sub">4副牌 · 8人局 · 3 → A</p>
         </div>
         <span class="round-pill" id="roundPill">第 1 局</span>
+        <span class="trump-pill" id="trumpPill">本局主：未定</span>
       </div>
 
       <div class="gesture-hints" aria-label="操作提示">
-        <span class="hint-chip hint-banker">三击玩家名：设/取消庄家</span>
-        <span class="hint-chip hint-friend">双击玩家名：设/取消朋友</span>
-        <span class="hint-chip hint-rank">上下按钮：单独调级</span>
+        <span class="hint-chip hint-banker">三击：庄家</span>
+        <span class="hint-chip hint-friend">双击：朋友</span>
+        <span class="hint-chip hint-trump">单击：主花色</span>
+        <span class="hint-chip hint-rank">拖拽：换位</span>
       </div>
 
       <div class="top-actions">
@@ -113,6 +115,35 @@
       <div class="modal-actions">
         <button type="button" class="modal-btn modal-btn-cancel" id="resetCancelBtn">取消</button>
         <button type="button" class="modal-btn modal-btn-danger" id="resetConfirmBtn">确认重置</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 主花色选择弹窗 -->
+  <div class="modal-backdrop" id="trumpModal" hidden>
+    <div class="modal-card modal-card-wide" role="dialog" aria-modal="true" aria-labelledby="trumpModalTitle">
+      <h2 class="modal-title" id="trumpModalTitle">选择本局主花色</h2>
+      <div class="trump-grid" id="trumpGrid">
+        <button type="button" class="trump-option" data-suit="spade">
+          <span class="suit-symbol">♠</span>
+          <span class="suit-name">黑桃</span>
+        </button>
+        <button type="button" class="trump-option is-red" data-suit="heart">
+          <span class="suit-symbol">♥</span>
+          <span class="suit-name">红桃</span>
+        </button>
+        <button type="button" class="trump-option" data-suit="club">
+          <span class="suit-symbol">♣</span>
+          <span class="suit-name">梅花</span>
+        </button>
+        <button type="button" class="trump-option is-red" data-suit="diamond">
+          <span class="suit-symbol">♦</span>
+          <span class="suit-name">方块</span>
+        </button>
+      </div>
+      <div class="modal-actions">
+        <button type="button" class="modal-btn modal-btn-cancel" id="trumpClearBtn">无主 / 清除</button>
+        <button type="button" class="modal-btn modal-btn-cancel" id="trumpCancelBtn">取消</button>
       </div>
     </div>
   </div>
