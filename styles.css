@@ -279,6 +279,10 @@ body {
   transform: scale(0.95);
 }
 
+.side-add-btn[hidden] {
+  display: none;
+}
+
 .side-add-btn:disabled {
   opacity: 0.18;
   cursor: not-allowed;
