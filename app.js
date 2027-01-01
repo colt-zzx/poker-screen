@@ -34,6 +34,7 @@
       bankerId: null,
       friendIds: [],
       trumpSuit: null,
+      trumpPlayerId: null,
       history: [],
       undoStack: [],
     };
@@ -60,6 +61,7 @@
         bankerId: typeof parsed.bankerId === 'number' ? parsed.bankerId : null,
         friendIds: Array.isArray(parsed.friendIds) ? parsed.friendIds : [],
         trumpSuit: typeof parsed.trumpSuit === 'string' && TRUMP_SUITS[parsed.trumpSuit] ? parsed.trumpSuit : null,
+        trumpPlayerId: typeof parsed.trumpPlayerId === 'number' ? parsed.trumpPlayerId : null,
         history: Array.isArray(parsed.history) ? parsed.history : [],
         undoStack: Array.isArray(parsed.undoStack) ? parsed.undoStack : [],
       };
@@ -86,12 +88,14 @@
       bankerId: state.bankerId,
       friendIds: [...state.friendIds],
       trumpSuit: state.trumpSuit,
+      trumpPlayerId: state.trumpPlayerId,
       history: state.history.map((h) => ({ ...h })),
     };
   }
 
   let state = loadState();
   let editingNamePlayerId = null;
+  let pendingTrumpPlayerId = null;
   let isHistoryOpen = false;
   let suppressNextClick = false;
 
@@ -206,7 +210,7 @@
       if (finalCount === 2) {
         toggleFriend(playerId);
       } else if (finalCount === 1) {
-        openTrumpModal();
+        openTrumpModal(playerId);
       }
     }, TAP_WINDOW_MS);
   }
@@ -294,6 +298,7 @@
     }
     state.friendIds = [];
     state.trumpSuit = null;
+    state.trumpPlayerId = null;
 
     saveState();
     render();
@@ -345,6 +350,7 @@
     state.bankerId = prev.bankerId;
     state.friendIds = prev.friendIds;
     state.trumpSuit = prev.trumpSuit ?? null;
+    state.trumpPlayerId = typeof prev.trumpPlayerId === 'number' ? prev.trumpPlayerId : null;
     state.history = prev.history;
     saveState();
     render();
@@ -357,6 +363,7 @@
     state.bankerId = null;
     state.friendIds = [];
     state.trumpSuit = null;
+    state.trumpPlayerId = null;
     state.history = [];
     state.undoStack = [];
     saveState();
@@ -442,6 +449,16 @@
       pCard.addEventListener('click', () => handlePlayerCardTap(player.id));
 
       pCard.append(badge, nameEl, editBtn);
+
+      if (state.trumpSuit && state.trumpPlayerId === player.id && TRUMP_SUITS[state.trumpSuit]) {
+        const suit = TRUMP_SUITS[state.trumpSuit];
+        const trumpBadge = document.createElement('div');
+        trumpBadge.className = `trump-corner-badge ${suit.isRed ? 'is-red' : 'is-black'}`;
+        trumpBadge.setAttribute('aria-label', `主花色 ${suit.label}`);
+        trumpBadge.textContent = suit.symbol;
+        pCard.appendChild(trumpBadge);
+      }
+
       playersRow.appendChild(pCard);
 
       // 第2行：级别卡（直接通过上下按钮单独修改）
@@ -759,7 +776,8 @@
   }
 
   // 弹窗逻辑：选择主花色
-  function openTrumpModal() {
+  function openTrumpModal(playerId) {
+    pendingTrumpPlayerId = playerId;
     trumpOptions.forEach((btn) => {
       btn.classList.toggle('is-selected', btn.dataset.suit === state.trumpSuit);
     });
@@ -767,12 +785,14 @@
   }
 
   function closeTrumpModal() {
+    pendingTrumpPlayerId = null;
     trumpModal.hidden = true;
   }
 
   trumpOptions.forEach((btn) => {
     btn.addEventListener('click', () => {
       state.trumpSuit = btn.dataset.suit;
+      state.trumpPlayerId = pendingTrumpPlayerId;
       saveState();
       render();
       closeTrumpModal();
@@ -781,6 +801,7 @@
 
   trumpClearBtn.addEventListener('click', () => {
     state.trumpSuit = null;
+    state.trumpPlayerId = null;
     saveState();
     render();
     closeTrumpModal();
