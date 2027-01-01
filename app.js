@@ -827,7 +827,13 @@
   function renderHistory() {
     const total = state.history.length;
     const normalRoundCount = state.history.filter((h) => h.outcomeKey !== 'rebel').length;
-    historyTitle.innerHTML = `对局记录（共 ${normalRoundCount} 局${total > normalRoundCount ? ` · ${total - normalRoundCount} 次造反` : ''}） 当前第 <span class="current-round-num">${normalRoundCount + 1}</span> 局`;
+    let trumpHtml = '';
+    if (state.trumpSuit && TRUMP_SUITS[state.trumpSuit]) {
+      const suit = TRUMP_SUITS[state.trumpSuit];
+      const tone = suit.isNoTrump ? 'is-notrump' : suit.isRed ? 'is-red' : 'is-black';
+      trumpHtml = `<span class="current-trump-tag ${tone}">· 主：${suit.symbol} ${suit.label}</span>`;
+    }
+    historyTitle.innerHTML = `对局记录（共 ${normalRoundCount} 局${total > normalRoundCount ? ` · ${total - normalRoundCount} 次造反` : ''}） 当前第 <span class="current-round-num">${normalRoundCount + 1}</span> 局${trumpHtml}`;
     historyArrow.textContent = isHistoryOpen ? '收起 ▼' : '展开查看 ▲';
     historyToggle.setAttribute('aria-expanded', String(isHistoryOpen));
     historyPanel.hidden = !isHistoryOpen;
@@ -863,7 +869,7 @@
     }
 
     const headRow = document.createElement('tr');
-    ['局次', '胜负结果'].forEach((text) => {
+    ['局次', '主花色', '胜负结果'].forEach((text) => {
       const th = document.createElement('th');
       th.textContent = text;
       headRow.appendChild(th);
@@ -890,13 +896,20 @@
       if (isRebel) tr.className = 'history-row-rebel';
 
       const tdRound = document.createElement('td');
-      if (isRebel) {
-        tdRound.textContent = '⚔ 造反';
-      } else {
-        const suitPrefix = item.trumpSuit && TRUMP_SUITS[item.trumpSuit] ? `${TRUMP_SUITS[item.trumpSuit].symbol} ` : '';
-        tdRound.textContent = `${suitPrefix}第 ${item.round} 局`;
-      }
+      tdRound.textContent = isRebel ? '⚔ 造反' : `第 ${item.round} 局`;
       tr.appendChild(tdRound);
+
+      const tdTrump = document.createElement('td');
+      if (item.trumpSuit && TRUMP_SUITS[item.trumpSuit]) {
+        const suit = TRUMP_SUITS[item.trumpSuit];
+        const tone = suit.isNoTrump ? 'is-notrump' : suit.isRed ? 'is-red' : 'is-black';
+        tdTrump.className = `history-trump-cell ${tone}`;
+        tdTrump.textContent = `${suit.symbol} ${suit.label}`;
+      } else {
+        tdTrump.className = 'history-absent';
+        tdTrump.textContent = '—';
+      }
+      tr.appendChild(tdTrump);
 
       const tdOutcome = document.createElement('td');
       tdOutcome.textContent = item.outcomeLabel;
