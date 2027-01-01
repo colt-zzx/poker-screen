@@ -216,8 +216,19 @@
   const ascendList = document.getElementById('ascendList');
   const ascendCloseBtn = document.getElementById('ascendCloseBtn');
 
+  function ensureAllPlayersNamed(actionLabel) {
+    const unnamedPlayers = state.players.filter(isUnnamedPlayer);
+    if (unnamedPlayers.length > 0) {
+      unnamedModalDesc.textContent = `当前还有 ${unnamedPlayers.length} 位「${UNSET_PLAYER_NAME}」未设置名字，请先设置全部玩家名字后再${actionLabel}。`;
+      unnamedModal.hidden = false;
+      return false;
+    }
+    return true;
+  }
+
   // 核心身份操作
   function toggleBanker(playerId) {
+    if (!ensureAllPlayersNamed('设置庄家')) return;
     if (state.bankerId === playerId) {
       state.bankerId = null;
     } else {
@@ -233,6 +244,7 @@
   }
 
   function toggleFriend(playerId) {
+    if (!ensureAllPlayersNamed('设置跟庄')) return;
     if (state.bankerId === playerId) {
       return; // 庄家不能同时设为跟庄
     }
@@ -378,6 +390,7 @@
 
   // 触发造反（手牌分值 ≤ 20，每名玩家最多 2 次）
   function triggerRebel(playerId) {
+    if (!ensureAllPlayersNamed('发起造反')) return;
     const player = getPlayerById(playerId);
     if (!player) return;
     if ((player.rebelCount || 0) >= MAX_REBEL_COUNT) {
@@ -428,12 +441,7 @@
   // 结算一局
   function applyOutcome(outcomeKey) {
     if (state.bankerId === null) return;
-    const unnamedPlayers = state.players.filter(isUnnamedPlayer);
-    if (unnamedPlayers.length > 0) {
-      unnamedModalDesc.textContent = `当前还有 ${unnamedPlayers.length} 位「${UNSET_PLAYER_NAME}」未设置名字，请先设置全部玩家名字后再点击结算。`;
-      unnamedModal.hidden = false;
-      return;
-    }
+    if (!ensureAllPlayersNamed('进行结算')) return;
 
     const config = OUTCOME_CONFIG[outcomeKey];
     if (!config) return;
@@ -1117,6 +1125,7 @@
 
   // 玩家操作浮层（主花色 + 造反）
   function openTrumpModal(playerId) {
+    if (!ensureAllPlayersNamed('设置主花色或造反')) return;
     pendingTrumpPlayerId = playerId;
     const player = getPlayerById(playerId);
     const used = player ? Math.max(0, Math.min(MAX_REBEL_COUNT, player.rebelCount || 0)) : 0;
@@ -1139,6 +1148,7 @@
 
   trumpOptions.forEach((btn) => {
     btn.addEventListener('click', () => {
+      if (!ensureAllPlayersNamed('设置主花色')) return;
       state.trumpSuit = btn.dataset.suit;
       state.trumpPlayerId = pendingTrumpPlayerId;
       saveState();
