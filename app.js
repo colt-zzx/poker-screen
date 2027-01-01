@@ -3,7 +3,9 @@
 
   const RANKS = ['3', '4', '5', '6', '7', '8', '9', '10', 'J', 'Q', 'K', 'A'];
   const MAX_RANK_INDEX = RANKS.length - 1;
-  const PLAYER_COUNT = 8;
+  const MIN_PLAYERS = 4;
+  const MAX_PLAYERS = 8;
+  const DEFAULT_PLAYERS = 8;
   const STORAGE_KEY = 'poker_zhaopengyou_state_v1';
   const TAP_WINDOW_MS = 320;
   const DRAG_THRESHOLD_PX = 14;
@@ -29,7 +31,7 @@
 
   function createDefaultState() {
     return {
-      players: Array.from({ length: PLAYER_COUNT }, (_, i) => ({
+      players: Array.from({ length: DEFAULT_PLAYERS }, (_, i) => ({
         id: i,
         name: `玩家${i + 1}`,
         rankIndex: 0,
@@ -52,7 +54,7 @@
       const raw = localStorage.getItem(STORAGE_KEY);
       if (!raw) return createDefaultState();
       const parsed = JSON.parse(raw);
-      if (!Array.isArray(parsed.players) || parsed.players.length !== PLAYER_COUNT) {
+      if (!Array.isArray(parsed.players) || parsed.players.length < MIN_PLAYERS || parsed.players.length > MAX_PLAYERS) {
         return createDefaultState();
       }
       return {
@@ -126,8 +128,13 @@
 
   // DOM 引用
   const roundPill = document.getElementById('roundPill');
+  const brandSub = document.getElementById('brandSub');
   const trumpPill = document.getElementById('trumpPill');
   const playersBoard = document.getElementById('playersBoard');
+  const playerMinusBtn = document.getElementById('playerMinusBtn');
+  const playerPlusBtn = document.getElementById('playerPlusBtn');
+  const playerCountVal = document.getElementById('playerCountVal');
+  const toastBanner = document.getElementById('toastBanner');
   const undoBtn = document.getElementById('undoBtn');
   const resetBtn = document.getElementById('resetBtn');
   const actionsStatus = document.getElementById('actionsStatus');
@@ -224,17 +231,71 @@
     render();
   }
 
-  function findNextIdleBankerId(prevBankerId, friendSet) {
-    const bankerIdx = state.players.findIndex((p) => p.id === prevBankerId);
-    if (bankerIdx === -1) return null;
+  let toastTimer = null;
+  function showToast(msg) {
+    toastBanner.textContent = msg;
+    toastBanner.hidden = false;
+    if (toastTimer) clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => {
+      toastBanner.hidden = true;
+      toastTimer = null;
+    }, 2400);
+  }
 
-    for (let offset = 1; offset < PLAYER_COUNT; offset += 1) {
-      const candidate = state.players[(bankerIdx + offset) % PLAYER_COUNT];
+  function isNameTakenByOther(name, currentPlayerId) {
+    const target = name.trim().toLowerCase();
+    return state.players.some((p) => p.id !== currentPlayerId && p.name.trim().toLowerCase() === target);
+  }
+
+  function nextAvailableDefaultName() {
+    for (let i = 1; i <= MAX_PLAYERS + 8; i += 1) {
+      const candidate = `玩家${i}`;
+      if (!state.players.some((p) => p.name.trim().toLowerCase() === candidate.toLowerCase())) {
+        return candidate;
+      }
+    }
+    return `玩家${Date.now()}`;
+  }
+
+  function changePlayerCount(delta) {
+    const nextCount = state.players.length + delta;
+    if (nextCount < MIN_PLAYERS || nextCount > MAX_PLAYERS) return;
+
+    if (delta < 0) {
+      const removed = state.players.pop();
+      if (removed) {
+        if (state.bankerId === removed.id) state.bankerId = null;
+        state.friendIds = state.friendIds.filter((id) => id !== removed.id);
+        if (state.trumpPlayerId === removed.id) {
+          state.trumpPlayerId = null;
+          state.trumpSuit = null;
+        }
+        if (editingNamePlayerId === removed.id) editingNamePlayerId = null;
+      }
+    } else {
+      const maxId = state.players.reduce((m, p) => Math.max(m, p.id), -1);
+      state.players.push({
+        id: maxId + 1,
+        name: nextAvailableDefaultName(),
+        rankIndex: 0,
+      });
+    }
+    saveState();
+    render();
+  }
+
+  function findNextIdleBankerId(prevBankerId, friendSet) {
+    const count = state.players.length;
+    const bankerIdx = state.players.findIndex((p) => p.id === prevBankerId);
+    if (bankerIdx === -1 || count === 0) return null;
+
+    for (let offset = 1; offset < count; offset += 1) {
+      const candidate = state.players[(bankerIdx + offset) % count];
       if (!friendSet.has(candidate.id)) {
         return candidate.id;
       }
     }
-    return state.players[(bankerIdx + 1) % PLAYER_COUNT].id;
+    return state.players[(bankerIdx + 1) % count].id;
   }
 
   // 结算一局
@@ -376,7 +437,12 @@
   }
 
   function renderHeader() {
+    const count = state.players.length;
     roundPill.textContent = `第 ${state.history.length + 1} 局`;
+    brandSub.textContent = `4副牌 · ${count}人局 · 3 → A`;
+    playerCountVal.textContent = `${count}人`;
+    playerMinusBtn.disabled = count <= MIN_PLAYERS;
+    playerPlusBtn.disabled = count >= MAX_PLAYERS;
     undoBtn.disabled = state.undoStack.length === 0;
 
     trumpPill.classList.remove('is-red', 'is-black');
@@ -397,6 +463,7 @@
 
   function renderPlayersBoard() {
     const friendSet = new Set(state.friendIds);
+    playersBoard.style.setProperty('--player-count', String(state.players.length));
     playersBoard.innerHTML = '';
 
     state.players.forEach((player) => {
@@ -438,6 +505,12 @@
         const commitName = (val) => {
           const trimmed = (val || '').trim();
           if (trimmed) {
+            if (isNameTakenByOther(trimmed, player.id)) {
+              showToast(`名字「${trimmed}」已被其他玩家使用`);
+              editingNamePlayerId = null;
+              render();
+              return;
+            }
             player.name = trimmed;
             saveState();
           }
@@ -449,20 +522,26 @@
           const opt = document.createElement('button');
           opt.type = 'button';
           opt.className = 'inline-name-option';
+          const takenByOther = isNameTakenByOther(presetName, player.id);
           if (player.name === presetName) opt.classList.add('is-selected');
-          opt.textContent = presetName;
-          opt.addEventListener('mousedown', (e) => {
-            e.preventDefault();
-            e.stopPropagation();
-            commitName(presetName);
-          });
-          opt.addEventListener('touchstart', (e) => {
-            e.stopPropagation();
-          }, { passive: true });
-          opt.addEventListener('click', (e) => {
-            e.stopPropagation();
-            commitName(presetName);
-          });
+          if (takenByOther) {
+            opt.disabled = true;
+            opt.textContent = `${presetName} (已选)`;
+          } else {
+            opt.textContent = presetName;
+            opt.addEventListener('mousedown', (e) => {
+              e.preventDefault();
+              e.stopPropagation();
+              commitName(presetName);
+            });
+            opt.addEventListener('touchstart', (e) => {
+              e.stopPropagation();
+            }, { passive: true });
+            opt.addEventListener('click', (e) => {
+              e.stopPropagation();
+              commitName(presetName);
+            });
+          }
           dropdown.appendChild(opt);
         });
 
@@ -862,6 +941,9 @@
       applyOutcome(outcomeKey);
     });
   });
+
+  playerMinusBtn.addEventListener('click', () => changePlayerCount(-1));
+  playerPlusBtn.addEventListener('click', () => changePlayerCount(1));
 
   undoBtn.addEventListener('click', undoLastRound);
 
