@@ -25,10 +25,11 @@
   `;
 
   const TRUMP_SUITS = {
-    spade: { symbol: '♠', label: '黑桃', isRed: false },
-    heart: { symbol: '♥', label: '红桃', isRed: true },
-    club: { symbol: '♣', label: '梅花', isRed: false },
-    diamond: { symbol: '♦', label: '方块', isRed: true },
+    spade: { symbol: '♠', label: '黑桃', isRed: false, isNoTrump: false },
+    heart: { symbol: '♥', label: '红桃', isRed: true, isNoTrump: false },
+    club: { symbol: '♣', label: '梅花', isRed: false, isNoTrump: false },
+    diamond: { symbol: '♦', label: '方块', isRed: true, isNoTrump: false },
+    notrump: { symbol: '无', label: '无主', isRed: false, isNoTrump: true },
   };
 
   const OUTCOME_CONFIG = {
@@ -751,7 +752,8 @@
       if (state.trumpSuit && state.trumpPlayerId === player.id && TRUMP_SUITS[state.trumpSuit]) {
         const suit = TRUMP_SUITS[state.trumpSuit];
         const trumpBadge = document.createElement('div');
-        trumpBadge.className = `trump-corner-badge ${suit.isRed ? 'is-red' : 'is-black'}`;
+        const badgeTone = suit.isNoTrump ? 'is-notrump' : suit.isRed ? 'is-red' : 'is-black';
+        trumpBadge.className = `trump-corner-badge ${badgeTone}`;
         trumpBadge.setAttribute('aria-label', `主花色 ${suit.label}`);
         trumpBadge.textContent = suit.symbol;
         top.appendChild(trumpBadge);
@@ -789,41 +791,15 @@
         unit.appendChild(removeBtn);
       }
 
-      // 下半部分：对应当前级别与上下调整按钮
+      // 下半部分：对应当前级别（禁止手动修改，仅展示）
       const bottom = document.createElement('div');
       bottom.className = 'rank-bottom';
-
-      const upBtn = document.createElement('button');
-      upBtn.type = 'button';
-      upBtn.className = 'rank-step-btn rank-up-btn';
-      upBtn.title = '升一级';
-      upBtn.setAttribute('aria-label', `${player.name} 升一级`);
-      upBtn.textContent = '▲';
-      upBtn.disabled = player.rankIndex >= MAX_RANK_INDEX;
-      upBtn.addEventListener('click', () => {
-        player.rankIndex = clampRank(player.rankIndex + 1);
-        saveState();
-        render();
-      });
 
       const rVal = document.createElement('div');
       rVal.className = 'rank-value';
       rVal.textContent = RANKS[player.rankIndex];
 
-      const downBtn = document.createElement('button');
-      downBtn.type = 'button';
-      downBtn.className = 'rank-step-btn rank-down-btn';
-      downBtn.title = '降一级';
-      downBtn.setAttribute('aria-label', `${player.name} 降一级`);
-      downBtn.textContent = '▼';
-      downBtn.disabled = player.rankIndex <= 0;
-      downBtn.addEventListener('click', () => {
-        player.rankIndex = clampRank(player.rankIndex - 1);
-        saveState();
-        render();
-      });
-
-      bottom.append(upBtn, rVal, downBtn);
+      bottom.appendChild(rVal);
       unit.append(top, bottom);
       playersBoard.appendChild(unit);
     });
