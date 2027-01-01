@@ -456,8 +456,8 @@
     roundPill.textContent = `第 ${state.history.length + 1} 局`;
     brandSub.textContent = `4副牌 · ${count}人局 · 3 → A`;
     const isFull = count >= MAX_PLAYERS;
-    addPlayerLeftBtn.disabled = isFull;
-    addPlayerRightBtn.disabled = isFull;
+    addPlayerLeftBtn.hidden = isFull;
+    addPlayerRightBtn.hidden = isFull;
     undoBtn.disabled = state.undoStack.length === 0;
 
     trumpPill.classList.remove('is-red', 'is-black');
