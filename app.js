@@ -104,14 +104,17 @@
     return tapTrackers.get(playerId);
   }
 
-  // 拖拽换位状态（兼容鼠标与触屏）
+  // 拖拽换位状态（独立兼容触屏 Touch Events 与桌面 Mouse Events）
   const dragState = {
     active: false,
+    mode: null, // 'touch' | 'mouse'
+    touchId: null,
     moving: false,
     sourceId: null,
     targetId: null,
     startX: 0,
     startY: 0,
+    ghostEl: null,
   };
 
   // DOM 引用
@@ -418,20 +421,22 @@
       editBtn.className = 'edit-name-btn';
       editBtn.title = '修改名字';
       editBtn.textContent = '✎';
-      editBtn.addEventListener('pointerdown', (e) => e.stopPropagation());
+      editBtn.addEventListener('touchstart', (e) => e.stopPropagation(), { passive: true });
+      editBtn.addEventListener('mousedown', (e) => e.stopPropagation());
       editBtn.addEventListener('click', (e) => {
         e.stopPropagation();
         openNameModal(player.id);
       });
 
-      pCard.addEventListener('pointerdown', (e) => {
-        if (e.button !== 0 && e.pointerType === 'mouse') return;
-        dragState.active = true;
-        dragState.moving = false;
-        dragState.sourceId = player.id;
-        dragState.targetId = null;
-        dragState.startX = e.clientX;
-        dragState.startY = e.clientY;
+      pCard.addEventListener('touchstart', (e) => {
+        if (e.touches.length !== 1) return;
+        const touch = e.touches[0];
+        beginDrag('touch', player.id, touch.clientX, touch.clientY, touch.identifier);
+      }, { passive: true });
+
+      pCard.addEventListener('mousedown', (e) => {
+        if (e.button !== 0) return;
+        beginDrag('mouse', player.id, e.clientX, e.clientY, null);
       });
 
       pCard.addEventListener('click', () => handlePlayerCardTap(player.id));
@@ -583,11 +588,59 @@
     }
   }
 
-  // 全局指针拖拽事件（支持拖拽玩家方块换位）
-  document.addEventListener('pointermove', (e) => {
-    if (!dragState.active) return;
-    const dx = e.clientX - dragState.startX;
-    const dy = e.clientY - dragState.startY;
+  // 全局拖拽事件（Touch + Mouse 双通道，确保小度闺蜜机触屏可流畅拖拽）
+  function beginDrag(mode, sourceId, clientX, clientY, touchId) {
+    dragState.active = true;
+    dragState.mode = mode;
+    dragState.touchId = touchId;
+    dragState.moving = false;
+    dragState.sourceId = sourceId;
+    dragState.targetId = null;
+    dragState.startX = clientX;
+    dragState.startY = clientY;
+    removeDragGhost();
+  }
+
+  function createDragGhost(sourceCard, clientX, clientY) {
+    removeDragGhost();
+    const rect = sourceCard.getBoundingClientRect();
+    const ghost = sourceCard.cloneNode(true);
+    ghost.classList.remove('is-dragging', 'is-drag-over');
+    ghost.classList.add('drag-ghost');
+    ghost.style.width = `${rect.width}px`;
+    ghost.style.height = `${rect.height}px`;
+    ghost.style.left = `${clientX}px`;
+    ghost.style.top = `${clientY}px`;
+    document.body.appendChild(ghost);
+    dragState.ghostEl = ghost;
+  }
+
+  function removeDragGhost() {
+    if (dragState.ghostEl && dragState.ghostEl.parentNode) {
+      dragState.ghostEl.parentNode.removeChild(dragState.ghostEl);
+    }
+    dragState.ghostEl = null;
+  }
+
+  function findTargetCardByX(clientX) {
+    const cards = Array.from(playersRow.querySelectorAll('.player-card'));
+    for (let i = 0; i < cards.length; i += 1) {
+      const rect = cards[i].getBoundingClientRect();
+      if (clientX >= rect.left && clientX <= rect.right) {
+        return cards[i];
+      }
+    }
+    // 超出最左或最右边界时自动吸附到首列或末列
+    if (cards.length > 0) {
+      if (clientX < cards[0].getBoundingClientRect().left) return cards[0];
+      if (clientX > cards[cards.length - 1].getBoundingClientRect().right) return cards[cards.length - 1];
+    }
+    return null;
+  }
+
+  function moveDrag(clientX, clientY) {
+    const dx = clientX - dragState.startX;
+    const dy = clientY - dragState.startY;
 
     if (!dragState.moving && Math.hypot(dx, dy) >= DRAG_THRESHOLD_PX) {
       dragState.moving = true;
@@ -599,13 +652,20 @@
       tracker.count = 0;
 
       const sourceCard = playersRow.querySelector(`.player-card[data-player-id="${dragState.sourceId}"]`);
-      if (sourceCard) sourceCard.classList.add('is-dragging');
+      if (sourceCard) {
+        sourceCard.classList.add('is-dragging');
+        createDragGhost(sourceCard, clientX, clientY);
+      }
     }
 
     if (!dragState.moving) return;
 
-    const elUnder = document.elementFromPoint(e.clientX, e.clientY);
-    const targetCard = elUnder ? elUnder.closest('.player-card') : null;
+    if (dragState.ghostEl) {
+      dragState.ghostEl.style.left = `${clientX}px`;
+      dragState.ghostEl.style.top = `${clientY}px`;
+    }
+
+    const targetCard = findTargetCardByX(clientX);
     const nextTargetId = targetCard ? Number(targetCard.dataset.playerId) : null;
 
     if (dragState.targetId !== nextTargetId) {
@@ -615,7 +675,7 @@
       }
       dragState.targetId = nextTargetId;
     }
-  });
+  }
 
   function finishDrag() {
     if (!dragState.active) return;
@@ -624,24 +684,49 @@
     const targetId = dragState.targetId;
 
     dragState.active = false;
+    dragState.mode = null;
+    dragState.touchId = null;
     dragState.moving = false;
     dragState.sourceId = null;
     dragState.targetId = null;
+    removeDragGhost();
     clearDragHighlights();
 
     if (wasMoving) {
       suppressNextClick = true;
       setTimeout(() => {
         suppressNextClick = false;
-      }, 80);
+      }, 350);
       if (targetId !== null && targetId !== sourceId) {
         reorderPlayers(sourceId, targetId);
       }
     }
   }
 
-  document.addEventListener('pointerup', finishDrag);
-  document.addEventListener('pointercancel', finishDrag);
+  document.addEventListener('touchmove', (e) => {
+    if (!dragState.active || dragState.mode !== 'touch') return;
+    const touch = Array.from(e.touches).find((t) => t.identifier === dragState.touchId);
+    if (!touch) return;
+    e.preventDefault(); // 关键：阻止 Android WebView 接管手势触发滚动或 cancel
+    moveDrag(touch.clientX, touch.clientY);
+  }, { passive: false });
+
+  document.addEventListener('touchend', () => {
+    if (dragState.active && dragState.mode === 'touch') finishDrag();
+  }, { passive: true });
+
+  document.addEventListener('touchcancel', () => {
+    if (dragState.active && dragState.mode === 'touch') finishDrag();
+  }, { passive: true });
+
+  document.addEventListener('mousemove', (e) => {
+    if (!dragState.active || dragState.mode !== 'mouse') return;
+    moveDrag(e.clientX, e.clientY);
+  });
+
+  document.addEventListener('mouseup', () => {
+    if (dragState.active && dragState.mode === 'mouse') finishDrag();
+  });
 
   // 弹窗逻辑：改名
   function openNameModal(playerId) {
