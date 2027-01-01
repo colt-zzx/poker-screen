@@ -7,7 +7,7 @@
   <meta http-equiv="Pragma" content="no-cache" />
   <meta http-equiv="Expires" content="0" />
   <title>找朋友 · 扑克晋级看板</title>
-  <link rel="stylesheet" href="styles.css?v=20270101-5" />
+  <link rel="stylesheet" href="styles.css?v=20270101-6" />
 </head>
 <body>
   <div class="app-shell">
@@ -120,7 +120,12 @@
             <span class="suit-name">方块</span>
           </button>
           <button type="button" class="trump-option is-notrump" data-suit="notrump">
-            <span class="suit-symbol">无</span>
+            <span class="suit-symbol">
+              <svg class="notrump-svg" viewBox="0 0 36 36" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+                <circle cx="18" cy="18" r="11.5" stroke="currentColor" stroke-width="3.6"/>
+                <line x1="9.5" y1="26.5" x2="26.5" y2="9.5" stroke="currentColor" stroke-width="3.6" stroke-linecap="round"/>
+              </svg>
+            </span>
             <span class="suit-name">无主</span>
           </button>
         </div>
@@ -193,6 +198,6 @@
 
   <div class="toast-banner" id="toastBanner" role="alert" hidden></div>
 
-  <script src="app.js?v=20270101-5"></script>
+  <script src="app.js?v=20270101-6"></script>
 </body>
 </html>
