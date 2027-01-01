@@ -22,13 +22,46 @@
   };
 
   const OUTCOME_CONFIG = {
-    banker_win: { label: '庄+朋友获胜', target: 'banker_and_friends', delta: 1 },
-    banker_jump1: { label: '庄+朋友跳级', target: 'banker_and_friends', delta: 2 },
-    banker_jump2: { label: '庄+朋友跳两级', target: 'banker_and_friends', delta: 3 },
+    banker_win: { label: '庄+跟庄获胜', target: 'banker_and_friends', delta: 1 },
+    banker_jump1: { label: '庄+跟庄跳级', target: 'banker_and_friends', delta: 2 },
+    banker_jump2: { label: '庄+跟庄跳两级', target: 'banker_and_friends', delta: 3 },
     idle_win: { label: '闲家获胜', target: 'none', delta: 0 },
     idle_jump1: { label: '闲家跳级', target: 'idles', delta: 1 },
     idle_jump2: { label: '闲家跳两级', target: 'idles', delta: 2 },
   };
+
+  const BANKER_CROWN_SVG = `
+    <svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+      <path d="M8 46L5 20L21 31L32 12L43 31L59 20L56 46H8Z" fill="url(#crownGrad)" stroke="#fef08a" stroke-width="2.5" stroke-linejoin="round"/>
+      <rect x="9" y="48" width="46" height="7" rx="3.5" fill="url(#crownGrad)" stroke="#fef08a" stroke-width="2"/>
+      <circle cx="5" cy="18" r="3.5" fill="#fde047"/>
+      <circle cx="32" cy="10" r="4" fill="#fef08a"/>
+      <circle cx="59" cy="18" r="3.5" fill="#fde047"/>
+      <circle cx="32" cy="36" r="4" fill="#ef4444" stroke="#fef08a" stroke-width="1.5"/>
+      <defs>
+        <linearGradient id="crownGrad" x1="32" y1="10" x2="32" y2="55" gradientUnits="userSpaceOnUse">
+          <stop offset="0%" stop-color="#fde047"/>
+          <stop offset="60%" stop-color="#f59e0b"/>
+          <stop offset="100%" stop-color="#b45309"/>
+        </linearGradient>
+      </defs>
+    </svg>
+  `;
+
+  const FOLLOWER_EMBLEM_SVG = `
+    <svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+      <path d="M32 7L53 15V31C53 43.5 43.8 53.6 32 57C20.2 53.6 11 43.5 11 31V15L32 7Z" fill="url(#followGrad)" stroke="#99f6e4" stroke-width="2.5" stroke-linejoin="round"/>
+      <path d="M22 33L29 26L22 19M33 33L40 26L33 19" stroke="#042f2e" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+      <path d="M23 42H41" stroke="#ccfbf1" stroke-width="3.5" stroke-linecap="round"/>
+      <defs>
+        <linearGradient id="followGrad" x1="32" y1="7" x2="32" y2="57" gradientUnits="userSpaceOnUse">
+          <stop offset="0%" stop-color="#5eead4"/>
+          <stop offset="60%" stop-color="#14b8a6"/>
+          <stop offset="100%" stop-color="#0f766e"/>
+        </linearGradient>
+      </defs>
+    </svg>
+  `;
 
   function createDefaultState() {
     return {
@@ -508,9 +541,16 @@
       const top = document.createElement('div');
       top.className = 'player-top';
 
+      if (isBanker || isFriend) {
+        const emblem = document.createElement('div');
+        emblem.className = `role-emblem ${isBanker ? 'role-emblem-banker' : 'role-emblem-friend'}`;
+        emblem.innerHTML = isBanker ? BANKER_CROWN_SVG : FOLLOWER_EMBLEM_SVG;
+        top.appendChild(emblem);
+      }
+
       const badge = document.createElement('span');
       badge.className = 'role-badge';
-      badge.textContent = isBanker ? '👑 庄家' : isFriend ? '🤝 朋友' : '闲家';
+      badge.textContent = isBanker ? '庄家' : isFriend ? '跟庄' : '闲家';
 
       top.appendChild(badge);
 
@@ -712,11 +752,11 @@
         .map((id) => getPlayerById(id))
         .filter(Boolean)
         .map((p) => p.name);
-      const friendText = friendNames.length > 0 ? friendNames.join('、') : '暂未指定（可双击玩家设为朋友）';
+      const friendText = friendNames.length > 0 ? friendNames.join('、') : '暂未指定（可双击玩家设为跟庄）';
       const suitText = state.trumpSuit && TRUMP_SUITS[state.trumpSuit]
         ? `${TRUMP_SUITS[state.trumpSuit].symbol}${TRUMP_SUITS[state.trumpSuit].label}`
         : '未定';
-      actionsStatus.textContent = `当前庄家：${banker.name} ｜ 朋友：${friendText} ｜ 主花色：${suitText}`;
+      actionsStatus.textContent = `当前庄家：${banker.name} ｜ 跟庄：${friendText} ｜ 主花色：${suitText}`;
       actionsStatus.classList.add('is-ready');
     }
   }
@@ -832,7 +872,7 @@
         } else if (friendSet.has(col.id)) {
           const tag = document.createElement('span');
           tag.className = 'history-role-tag history-role-friend';
-          tag.textContent = '友';
+          tag.textContent = '跟';
           td.appendChild(tag);
         }
 
