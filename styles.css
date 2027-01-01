@@ -433,8 +433,7 @@ body {
   display: flex;
   flex-direction: column;
   align-items: center;
-  justify-content: space-between;
-  gap: 6px;
+  justify-content: center;
   padding: 12px 10px;
   border-radius: 0 0 calc(var(--radius-lg) - 2px) calc(var(--radius-lg) - 2px);
 }
@@ -736,6 +735,13 @@ body {
   box-shadow: 0 6px 18px rgba(0, 0, 0, 0.5), 0 0 18px rgba(56, 189, 248, 0.6);
 }
 
+.trump-corner-badge.is-notrump {
+  color: #4c1d95;
+  font-size: 20px;
+  border-color: #a78bfa;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.5), 0 0 18px rgba(167, 139, 250, 0.6);
+}
+
 /* 第2行：当前级别 */
 .ranks-row {
   flex: 1.15;
@@ -796,10 +802,10 @@ body {
 }
 
 .rank-value {
-  font-size: clamp(52px, 6.8vw, 90px);
+  font-size: clamp(72px, 10vw, 136px);
   font-weight: 800;
   line-height: 1;
-  letter-spacing: -1px;
+  letter-spacing: -2px;
   color: #ffffff;
 }
 
@@ -1463,8 +1469,19 @@ body {
 /* 主花色选择网格 */
 .trump-grid {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: 12px;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 10px;
+}
+
+.trump-option.is-notrump {
+  color: #ddd6fe;
+  border-color: rgba(167, 139, 250, 0.4);
+  background: rgba(139, 92, 246, 0.14);
+}
+
+.trump-option.is-notrump .suit-symbol {
+  font-size: 28px;
+  font-weight: 900;
 }
 
 .trump-option {
