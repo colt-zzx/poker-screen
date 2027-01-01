@@ -162,7 +162,6 @@
 
   // DOM 引用
   const roundPill = document.getElementById('roundPill');
-  const brandSub = document.getElementById('brandSub');
   const trumpPill = document.getElementById('trumpPill');
   const playersBoard = document.getElementById('playersBoard');
   const addPlayerLeftBtn = document.getElementById('addPlayerLeftBtn');
@@ -170,7 +169,9 @@
   const toastBanner = document.getElementById('toastBanner');
   const undoBtn = document.getElementById('undoBtn');
   const resetBtn = document.getElementById('resetBtn');
-  const actionsStatus = document.getElementById('actionsStatus');
+  const helpBtn = document.getElementById('helpBtn');
+  const helpModal = document.getElementById('helpModal');
+  const helpCloseBtn = document.getElementById('helpCloseBtn');
   const outcomeButtons = Array.from(document.querySelectorAll('.outcome-btn'));
 
   const historyToggle = document.getElementById('historyToggle');
@@ -510,7 +511,6 @@
   function renderHeader() {
     const count = state.players.length;
     roundPill.textContent = `第 ${state.history.length + 1} 局`;
-    brandSub.textContent = `4副牌 · ${count}人局 · 3 → A`;
     const isFull = count >= MAX_PLAYERS;
     addPlayerLeftBtn.hidden = isFull;
     addPlayerRightBtn.hidden = isFull;
@@ -761,23 +761,6 @@
     outcomeButtons.forEach((btn) => {
       btn.disabled = !hasBanker;
     });
-
-    if (!hasBanker) {
-      actionsStatus.textContent = '请先「三击」任意玩家设置为本局庄家，即可点亮结算按钮';
-      actionsStatus.classList.remove('is-ready');
-    } else {
-      const friendNames = state.friendIds
-        .map((id) => getPlayerById(id))
-        .filter(Boolean)
-        .map((p) => p.name);
-      const maxFollowers = getMaxFollowers();
-      const friendText = friendNames.length > 0 ? friendNames.join('、') : '暂未指定（可双击玩家设为跟庄）';
-      const suitText = state.trumpSuit && TRUMP_SUITS[state.trumpSuit]
-        ? `${TRUMP_SUITS[state.trumpSuit].symbol}${TRUMP_SUITS[state.trumpSuit].label}`
-        : '未定';
-      actionsStatus.textContent = `当前庄家：${banker.name} ｜ 跟庄 (${friendNames.length}/${maxFollowers})：${friendText} ｜ 主花色：${suitText}`;
-      actionsStatus.classList.add('is-ready');
-    }
   }
 
   function renderHistory() {
@@ -1128,7 +1111,15 @@
     }
   });
 
-  [trumpModal, resetModal, unnamedModal].forEach((backdrop) => {
+  helpBtn.addEventListener('click', () => {
+    helpModal.hidden = false;
+  });
+
+  helpCloseBtn.addEventListener('click', () => {
+    helpModal.hidden = true;
+  });
+
+  [trumpModal, resetModal, unnamedModal, helpModal].forEach((backdrop) => {
     backdrop.addEventListener('click', (e) => {
       if (e.target === backdrop) {
         backdrop.hidden = true;
