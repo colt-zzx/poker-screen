@@ -23,8 +23,8 @@
       <div class="gesture-hints" aria-label="操作提示">
         <span class="hint-chip hint-banker">三击：庄家</span>
         <span class="hint-chip hint-friend">双击：朋友</span>
-        <span class="hint-chip hint-trump">单击：改名/主花色</span>
-        <span class="hint-chip hint-rank">拖拽：换位</span>
+        <span class="hint-chip hint-trump">单击：主花色</span>
+        <span class="hint-chip hint-rank">点名字：改名 · 拖拽：换位</span>
       </div>
 
       <div class="top-actions">
@@ -91,45 +91,31 @@
     </footer>
   </div>
 
-  <!-- 统一玩家设置浮层（改名 + 主花色） -->
-  <div class="modal-backdrop" id="playerModal" hidden>
-    <div class="modal-card modal-card-wide" role="dialog" aria-modal="true" aria-labelledby="playerModalTitle">
-      <h2 class="modal-title" id="playerModalTitle">设置玩家与主花色</h2>
-
-      <div class="modal-section">
-        <div class="modal-section-label">玩家名字（按字母排序，点选即改）</div>
-        <div class="preset-names-grid" id="presetNamesGrid"></div>
-        <div class="custom-name-row">
-          <input type="text" class="modal-input" id="nameInput" maxlength="12" placeholder="或直接输入玩家名字" />
-          <button type="button" class="modal-btn modal-btn-confirm" id="nameSaveBtn">保存</button>
-        </div>
+  <!-- 主花色选择浮层 -->
+  <div class="modal-backdrop" id="trumpModal" hidden>
+    <div class="modal-card modal-card-wide" role="dialog" aria-modal="true" aria-labelledby="trumpModalTitle">
+      <h2 class="modal-title" id="trumpModalTitle">选择本局主花色</h2>
+      <div class="trump-grid" id="trumpGrid">
+        <button type="button" class="trump-option" data-suit="spade">
+          <span class="suit-symbol">♠</span>
+          <span class="suit-name">黑桃</span>
+        </button>
+        <button type="button" class="trump-option is-red" data-suit="heart">
+          <span class="suit-symbol">♥</span>
+          <span class="suit-name">红桃</span>
+        </button>
+        <button type="button" class="trump-option" data-suit="club">
+          <span class="suit-symbol">♣</span>
+          <span class="suit-name">梅花</span>
+        </button>
+        <button type="button" class="trump-option is-red" data-suit="diamond">
+          <span class="suit-symbol">♦</span>
+          <span class="suit-name">方块</span>
+        </button>
       </div>
-
-      <div class="modal-section">
-        <div class="modal-section-label">本局主花色</div>
-        <div class="trump-grid" id="trumpGrid">
-          <button type="button" class="trump-option" data-suit="spade">
-            <span class="suit-symbol">♠</span>
-            <span class="suit-name">黑桃</span>
-          </button>
-          <button type="button" class="trump-option is-red" data-suit="heart">
-            <span class="suit-symbol">♥</span>
-            <span class="suit-name">红桃</span>
-          </button>
-          <button type="button" class="trump-option" data-suit="club">
-            <span class="suit-symbol">♣</span>
-            <span class="suit-name">梅花</span>
-          </button>
-          <button type="button" class="trump-option is-red" data-suit="diamond">
-            <span class="suit-symbol">♦</span>
-            <span class="suit-name">方块</span>
-          </button>
-        </div>
-      </div>
-
       <div class="modal-actions">
         <button type="button" class="modal-btn modal-btn-cancel" id="trumpClearBtn">无主 / 清除</button>
-        <button type="button" class="modal-btn modal-btn-cancel" id="playerModalCloseBtn">关闭</button>
+        <button type="button" class="modal-btn modal-btn-cancel" id="trumpCancelBtn">取消</button>
       </div>
     </div>
   </div>
