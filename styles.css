@@ -461,6 +461,12 @@ body {
   background: rgba(255, 255, 255, 0.08);
 }
 
+.player-name.is-unnamed {
+  color: #94a3b8;
+  border: 1px dashed rgba(148, 163, 184, 0.45);
+  background: rgba(255, 255, 255, 0.04);
+}
+
 /* 原地内联编辑玩家名字（可填 + 可选下拉） */
 .inline-name-wrap {
   position: relative;
