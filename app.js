@@ -5,7 +5,7 @@
   const MAX_RANK_INDEX = RANKS.length - 1;
   const MIN_PLAYERS = 4;
   const MAX_PLAYERS = 8;
-  const DEFAULT_PLAYERS = 8;
+  const DEFAULT_PLAYERS = 6;
   const STORAGE_KEY = 'poker_zhaopengyou_state_v1';
   const TAP_WINDOW_MS = 320;
   const DRAG_THRESHOLD_PX = 14;
@@ -131,9 +131,8 @@
   const brandSub = document.getElementById('brandSub');
   const trumpPill = document.getElementById('trumpPill');
   const playersBoard = document.getElementById('playersBoard');
-  const playerMinusBtn = document.getElementById('playerMinusBtn');
-  const playerPlusBtn = document.getElementById('playerPlusBtn');
-  const playerCountVal = document.getElementById('playerCountVal');
+  const addPlayerLeftBtn = document.getElementById('addPlayerLeftBtn');
+  const addPlayerRightBtn = document.getElementById('addPlayerRightBtn');
   const toastBanner = document.getElementById('toastBanner');
   const undoBtn = document.getElementById('undoBtn');
   const resetBtn = document.getElementById('resetBtn');
@@ -257,29 +256,42 @@
     return `玩家${Date.now()}`;
   }
 
-  function changePlayerCount(delta) {
-    const nextCount = state.players.length + delta;
-    if (nextCount < MIN_PLAYERS || nextCount > MAX_PLAYERS) return;
-
-    if (delta < 0) {
-      const removed = state.players.pop();
-      if (removed) {
-        if (state.bankerId === removed.id) state.bankerId = null;
-        state.friendIds = state.friendIds.filter((id) => id !== removed.id);
-        if (state.trumpPlayerId === removed.id) {
-          state.trumpPlayerId = null;
-          state.trumpSuit = null;
-        }
-        if (editingNamePlayerId === removed.id) editingNamePlayerId = null;
-      }
+  function addPlayerAt(side) {
+    if (state.players.length >= MAX_PLAYERS) return;
+    const maxId = state.players.reduce((m, p) => Math.max(m, p.id), -1);
+    const maxHistId = state.history.reduce((m, h) => {
+      if (!h.ranksAfterById) return m;
+      const ids = Object.keys(h.ranksAfterById).map(Number);
+      return ids.length ? Math.max(m, ...ids) : m;
+    }, -1);
+    const newPlayer = {
+      id: Math.max(maxId, maxHistId) + 1,
+      name: nextAvailableDefaultName(),
+      rankIndex: 0,
+    };
+    if (side === 'left') {
+      state.players.unshift(newPlayer);
     } else {
-      const maxId = state.players.reduce((m, p) => Math.max(m, p.id), -1);
-      state.players.push({
-        id: maxId + 1,
-        name: nextAvailableDefaultName(),
-        rankIndex: 0,
-      });
+      state.players.push(newPlayer);
     }
+    saveState();
+    render();
+  }
+
+  function removePlayerById(playerId) {
+    if (state.players.length <= MIN_PLAYERS) return;
+    const idx = state.players.findIndex((p) => p.id === playerId);
+    if (idx === -1) return;
+
+    const [removed] = state.players.splice(idx, 1);
+    if (state.bankerId === removed.id) state.bankerId = null;
+    state.friendIds = state.friendIds.filter((id) => id !== removed.id);
+    if (state.trumpPlayerId === removed.id) {
+      state.trumpPlayerId = null;
+      state.trumpSuit = null;
+    }
+    if (editingNamePlayerId === removed.id) editingNamePlayerId = null;
+
     saveState();
     render();
   }
@@ -335,8 +347,10 @@
     });
 
     const ranksAfterById = {};
+    const playerNamesById = {};
     state.players.forEach((p) => {
       ranksAfterById[p.id] = p.rankIndex;
+      playerNamesById[p.id] = p.name;
     });
 
     state.history.push({
@@ -348,6 +362,7 @@
       trumpSuit: state.trumpSuit,
       ranksBeforeById,
       ranksAfterById,
+      playerNamesById,
     });
 
     // 前三个按钮（庄+朋友胜）：庄家不变（连庄）；后三个按钮（闲家胜）：从上把庄家左到右的下一个闲家自动设庄
@@ -440,9 +455,9 @@
     const count = state.players.length;
     roundPill.textContent = `第 ${state.history.length + 1} 局`;
     brandSub.textContent = `4副牌 · ${count}人局 · 3 → A`;
-    playerCountVal.textContent = `${count}人`;
-    playerMinusBtn.disabled = count <= MIN_PLAYERS;
-    playerPlusBtn.disabled = count >= MAX_PLAYERS;
+    const isFull = count >= MAX_PLAYERS;
+    addPlayerLeftBtn.disabled = isFull;
+    addPlayerRightBtn.disabled = isFull;
     undoBtn.disabled = state.undoStack.length === 0;
 
     trumpPill.classList.remove('is-red', 'is-black');
@@ -615,6 +630,23 @@
         unit.appendChild(trumpBadge);
       }
 
+      // 超过4个玩家时，右上角显示删除图标
+      if (state.players.length > MIN_PLAYERS) {
+        const removeBtn = document.createElement('button');
+        removeBtn.type = 'button';
+        removeBtn.className = 'remove-player-btn';
+        removeBtn.title = `删除 ${player.name}`;
+        removeBtn.setAttribute('aria-label', `删除 ${player.name}`);
+        removeBtn.textContent = '×';
+        removeBtn.addEventListener('touchstart', (e) => e.stopPropagation(), { passive: true });
+        removeBtn.addEventListener('mousedown', (e) => e.stopPropagation());
+        removeBtn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          removePlayerById(player.id);
+        });
+        unit.appendChild(removeBtn);
+      }
+
       // 下半部分：对应当前级别与上下调整按钮
       const bottom = document.createElement('div');
       bottom.className = 'rank-bottom';
@@ -695,10 +727,42 @@
 
     historyEmpty.hidden = true;
 
+    // 构建记录表列：当前在场玩家（按当前顺序）+ 曾参与过但已移除的玩家
+    const currentIdSet = new Set(state.players.map((p) => p.id));
+    const historyColumns = state.players.map((p) => ({
+      id: p.id,
+      name: p.name,
+      isLeft: false,
+    }));
+    const seenDeparted = new Set();
+    for (let i = total - 1; i >= 0; i -= 1) {
+      const item = state.history[i];
+      if (!item.ranksAfterById) continue;
+      Object.keys(item.ranksAfterById).forEach((rawId) => {
+        const pid = Number(rawId);
+        if (!currentIdSet.has(pid) && !seenDeparted.has(pid)) {
+          seenDeparted.add(pid);
+          const recordedName = item.playerNamesById?.[pid] || `玩家${pid + 1}`;
+          historyColumns.push({ id: pid, name: recordedName, isLeft: true });
+        }
+      });
+    }
+
     const headRow = document.createElement('tr');
-    ['局次', '胜负结果', ...state.players.map((p) => p.name)].forEach((text) => {
+    ['局次', '胜负结果'].forEach((text) => {
       const th = document.createElement('th');
       th.textContent = text;
+      headRow.appendChild(th);
+    });
+    historyColumns.forEach((col) => {
+      const th = document.createElement('th');
+      th.appendChild(document.createTextNode(col.name));
+      if (col.isLeft) {
+        const tag = document.createElement('span');
+        tag.className = 'history-left-tag';
+        tag.textContent = '已离';
+        th.appendChild(tag);
+      }
       headRow.appendChild(th);
     });
     historyThead.innerHTML = '';
@@ -719,14 +783,26 @@
       tr.appendChild(tdOutcome);
 
       const friendSet = new Set(item.friendIds || []);
-      state.players.forEach((player, pIdx) => {
+      historyColumns.forEach((col, pIdx) => {
         const td = document.createElement('td');
-        const before = item.ranksBeforeById
-          ? item.ranksBeforeById[player.id]
-          : item.ranksBefore?.[pIdx] ?? 0;
-        const after = item.ranksAfterById
-          ? item.ranksAfterById[player.id]
-          : item.ranksAfter?.[pIdx] ?? 0;
+        let before;
+        let after;
+
+        if (item.ranksAfterById) {
+          if (!Object.prototype.hasOwnProperty.call(item.ranksAfterById, col.id)) {
+            td.className = 'history-absent';
+            td.textContent = '—';
+            tr.appendChild(td);
+            return;
+          }
+          before = item.ranksBeforeById?.[col.id] ?? item.ranksAfterById[col.id];
+          after = item.ranksAfterById[col.id];
+        } else {
+          // 兼容旧版按数组存储的历史记录
+          before = item.ranksBefore?.[pIdx] ?? 0;
+          after = item.ranksAfter?.[pIdx] ?? 0;
+        }
+
         const delta = after - before;
 
         td.appendChild(document.createTextNode(RANKS[after]));
@@ -738,12 +814,12 @@
           td.appendChild(deltaSpan);
         }
 
-        if (item.bankerId === player.id) {
+        if (item.bankerId === col.id) {
           const tag = document.createElement('span');
           tag.className = 'history-role-tag history-role-banker';
           tag.textContent = '庄';
           td.appendChild(tag);
-        } else if (friendSet.has(player.id)) {
+        } else if (friendSet.has(col.id)) {
           const tag = document.createElement('span');
           tag.className = 'history-role-tag history-role-friend';
           tag.textContent = '友';
@@ -938,8 +1014,8 @@
     });
   });
 
-  playerMinusBtn.addEventListener('click', () => changePlayerCount(-1));
-  playerPlusBtn.addEventListener('click', () => changePlayerCount(1));
+  addPlayerLeftBtn.addEventListener('click', () => addPlayerAt('left'));
+  addPlayerRightBtn.addEventListener('click', () => addPlayerAt('right'));
 
   undoBtn.addEventListener('click', undoLastRound);
 
