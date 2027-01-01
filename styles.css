@@ -314,6 +314,40 @@ body {
   background: rgba(255, 255, 255, 0.18);
 }
 
+/* 玩家方框左上角的主花色显眼角标 */
+.trump-corner-badge {
+  position: absolute;
+  top: -10px;
+  left: -8px;
+  z-index: 4;
+  min-width: 44px;
+  height: 44px;
+  padding: 0 8px;
+  border-radius: 14px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 28px;
+  font-weight: 900;
+  line-height: 1;
+  background: #ffffff;
+  border: 3px solid #f59e0b;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.5), 0 0 16px rgba(245, 158, 11, 0.55);
+  pointer-events: none;
+}
+
+.trump-corner-badge.is-red {
+  color: #dc2626;
+  border-color: #ef4444;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.5), 0 0 18px rgba(239, 68, 68, 0.6);
+}
+
+.trump-corner-badge.is-black {
+  color: #0f172a;
+  border-color: #38bdf8;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.5), 0 0 18px rgba(56, 189, 248, 0.6);
+}
+
 /* 第2行：当前级别 */
 .ranks-row {
   flex: 1.15;
