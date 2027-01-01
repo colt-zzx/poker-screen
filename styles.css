@@ -428,11 +428,48 @@ body {
 .role-badge {
   font-size: 13px;
   font-weight: 700;
-  padding: 3px 10px;
+  padding: 3px 12px;
   border-radius: 999px;
   letter-spacing: 0.5px;
   background: rgba(255, 255, 255, 0.08);
   color: var(--text-muted);
+}
+
+/* 庄家皇冠 / 跟庄同盟 大图标（显示在卡片顶部居中） */
+.role-emblem {
+  width: 58px;
+  height: 58px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: -2px;
+  pointer-events: none;
+  animation: emblem-pop 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.role-emblem svg {
+  width: 54px;
+  height: 54px;
+  display: block;
+}
+
+.role-emblem-banker {
+  filter: drop-shadow(0 6px 14px rgba(245, 158, 11, 0.55));
+}
+
+.role-emblem-friend {
+  filter: drop-shadow(0 6px 14px rgba(45, 212, 191, 0.5));
+}
+
+@keyframes emblem-pop {
+  from {
+    transform: scale(0.7);
+    opacity: 0;
+  }
+  to {
+    transform: scale(1);
+    opacity: 1;
+  }
 }
 
 .player-card.is-banker .role-badge {
