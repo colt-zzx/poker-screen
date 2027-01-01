@@ -24,12 +24,19 @@
     </svg>
   `;
 
+  const NOTRUMP_SVG = `
+    <svg class="notrump-svg" viewBox="0 0 36 36" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+      <circle cx="18" cy="18" r="11.5" stroke="currentColor" stroke-width="3.6"/>
+      <line x1="9.5" y1="26.5" x2="26.5" y2="9.5" stroke="currentColor" stroke-width="3.6" stroke-linecap="round"/>
+    </svg>
+  `;
+
   const TRUMP_SUITS = {
     spade: { symbol: '♠', label: '黑桃', isRed: false, isNoTrump: false },
     heart: { symbol: '♥', label: '红桃', isRed: true, isNoTrump: false },
     club: { symbol: '♣', label: '梅花', isRed: false, isNoTrump: false },
     diamond: { symbol: '♦', label: '方块', isRed: true, isNoTrump: false },
-    notrump: { symbol: '无', label: '无主', isRed: false, isNoTrump: true },
+    notrump: { symbol: '∅', label: '无主', isRed: false, isNoTrump: true },
   };
 
   const OUTCOME_CONFIG = {
@@ -755,7 +762,11 @@
         const badgeTone = suit.isNoTrump ? 'is-notrump' : suit.isRed ? 'is-red' : 'is-black';
         trumpBadge.className = `trump-corner-badge ${badgeTone}`;
         trumpBadge.setAttribute('aria-label', `主花色 ${suit.label}`);
-        trumpBadge.textContent = suit.symbol;
+        if (suit.isNoTrump) {
+          trumpBadge.innerHTML = NOTRUMP_SVG;
+        } else {
+          trumpBadge.textContent = suit.symbol;
+        }
         top.appendChild(trumpBadge);
       }
 
