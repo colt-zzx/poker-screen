@@ -13,13 +13,10 @@
       <div class="brand-group">
         <div class="brand-badge">♠ ♥ ♣ ♦</div>
         <h1 class="brand-title">找朋友 · 晋级看板</h1>
-        <span class="round-pill" id="roundPill">第 1 局</span>
-        <span class="trump-pill" id="trumpPill">本局主：未定</span>
       </div>
 
       <div class="top-actions">
-        <button type="button" class="util-btn" id="undoBtn" disabled>↩ 撤销上局</button>
-        <button type="button" class="util-btn util-btn-danger" id="resetBtn">↺ 新开一局</button>
+        <button type="button" class="util-btn util-btn-danger" id="resetBtn">↺ 新开一轮</button>
         <button type="button" class="util-btn util-btn-help" id="helpBtn">? 帮助</button>
       </div>
     </header>
@@ -43,6 +40,10 @@
         </button>
 
         <div class="history-panel" id="historyPanel" hidden>
+          <div class="history-panel-bar">
+            <span class="history-panel-title">每局变化明细</span>
+            <button type="button" class="util-btn history-undo-btn" id="undoBtn" disabled>↩ 撤销上局</button>
+          </div>
           <div class="history-table-wrap">
             <table class="history-table" id="historyTable">
               <thead id="historyThead"></thead>
@@ -136,7 +137,7 @@
   <!-- 重置确认弹窗 -->
   <div class="modal-backdrop" id="resetModal" hidden>
     <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="resetModalTitle">
-      <h2 class="modal-title" id="resetModalTitle">确认新开一局？</h2>
+      <h2 class="modal-title" id="resetModalTitle">确认新开一轮？</h2>
       <p class="modal-desc">所有玩家级别将重置回 <strong>3</strong>，本场对局记录将被清空（保留玩家名字）。</p>
       <div class="modal-actions">
         <button type="button" class="modal-btn modal-btn-cancel" id="resetCancelBtn">取消</button>
