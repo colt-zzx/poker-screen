@@ -173,8 +173,6 @@
   };
 
   // DOM 引用
-  const roundPill = document.getElementById('roundPill');
-  const trumpPill = document.getElementById('trumpPill');
   const playersBoard = document.getElementById('playersBoard');
   const addPlayerLeftBtn = document.getElementById('addPlayerLeftBtn');
   const addPlayerRightBtn = document.getElementById('addPlayerRightBtn');
@@ -585,21 +583,10 @@
 
   function renderHeader() {
     const count = state.players.length;
-    const normalRoundCount = state.history.filter((h) => h.outcomeKey !== 'rebel').length;
-    roundPill.textContent = `第 ${normalRoundCount + 1} 局`;
     const isFull = count >= MAX_PLAYERS;
     addPlayerLeftBtn.hidden = isFull;
     addPlayerRightBtn.hidden = isFull;
     undoBtn.disabled = state.undoStack.length === 0;
-
-    trumpPill.classList.remove('is-red', 'is-black');
-    if (state.trumpSuit && TRUMP_SUITS[state.trumpSuit]) {
-      const suit = TRUMP_SUITS[state.trumpSuit];
-      trumpPill.textContent = `本局主：${suit.symbol} ${suit.label}`;
-      trumpPill.classList.add(suit.isRed ? 'is-red' : 'is-black');
-    } else {
-      trumpPill.textContent = '本局主：未定';
-    }
   }
 
   function clearDragHighlights() {
