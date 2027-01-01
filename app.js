@@ -9,7 +9,7 @@
   const DRAG_THRESHOLD_PX = 14;
 
   // 预设玩家名（严格按字母排序）
-  const PRESET_NAMES = ['Angely', 'Colt', 'Doris', 'Michael', 'Shirley', 'Spring', 'Taylor'];
+  const PRESET_NAMES = ['Angely', 'Colt', 'Doris', 'Michael', 'Sam', 'Shirley', 'Spring', 'Taylor'];
 
   const TRUMP_SUITS = {
     spade: { symbol: '♠', label: '黑桃', isRed: false },
@@ -97,7 +97,8 @@
   }
 
   let state = loadState();
-  let activeModalPlayerId = null;
+  let editingNamePlayerId = null;
+  let pendingTrumpPlayerId = null;
   let isHistoryOpen = false;
   let suppressNextClick = false;
 
@@ -140,14 +141,10 @@
   const historyTbody = document.getElementById('historyTbody');
   const historyEmpty = document.getElementById('historyEmpty');
 
-  const playerModal = document.getElementById('playerModal');
-  const playerModalTitle = document.getElementById('playerModalTitle');
-  const presetNamesGrid = document.getElementById('presetNamesGrid');
-  const nameInput = document.getElementById('nameInput');
-  const nameSaveBtn = document.getElementById('nameSaveBtn');
+  const trumpModal = document.getElementById('trumpModal');
   const trumpOptions = Array.from(document.querySelectorAll('.trump-option'));
   const trumpClearBtn = document.getElementById('trumpClearBtn');
-  const playerModalCloseBtn = document.getElementById('playerModalCloseBtn');
+  const trumpCancelBtn = document.getElementById('trumpCancelBtn');
 
   const resetModal = document.getElementById('resetModal');
   const resetCancelBtn = document.getElementById('resetCancelBtn');
@@ -210,7 +207,7 @@
       if (finalCount === 2) {
         toggleFriend(playerId);
       } else if (finalCount === 1) {
-        openPlayerModal(playerId);
+        openTrumpModal(playerId);
       }
     }, TAP_WINDOW_MS);
   }
@@ -415,7 +412,7 @@
       else if (isFriend) unit.classList.add('is-friend');
       if (isAce) unit.classList.add('is-ace');
 
-      // 上半部分：玩家身份、名字、主花色角标（支持拖拽换位 + 单击浮层 + 双击朋友 + 三击庄家）
+      // 上半部分：玩家身份、名字、主花色角标（支持拖拽换位 + 点名字内联改名 + 单击选主 + 双击朋友 + 三击庄家）
       const top = document.createElement('div');
       top.className = 'player-top';
 
@@ -423,24 +420,115 @@
       badge.className = 'role-badge';
       badge.textContent = isBanker ? '👑 庄家' : isFriend ? '🤝 朋友' : '闲家';
 
-      const nameEl = document.createElement('div');
-      nameEl.className = 'player-name';
-      nameEl.textContent = player.name;
+      top.appendChild(badge);
 
-      top.append(badge, nameEl);
+      if (editingNamePlayerId === player.id) {
+        const wrap = document.createElement('div');
+        wrap.className = 'inline-name-wrap';
+
+        const input = document.createElement('input');
+        input.type = 'text';
+        input.className = 'inline-name-input';
+        input.maxLength = 12;
+        input.value = player.name;
+
+        const dropdown = document.createElement('div');
+        dropdown.className = 'inline-name-dropdown';
+
+        const commitName = (val) => {
+          const trimmed = (val || '').trim();
+          if (trimmed) {
+            player.name = trimmed;
+            saveState();
+          }
+          editingNamePlayerId = null;
+          render();
+        };
+
+        PRESET_NAMES.forEach((presetName) => {
+          const opt = document.createElement('button');
+          opt.type = 'button';
+          opt.className = 'inline-name-option';
+          if (player.name === presetName) opt.classList.add('is-selected');
+          opt.textContent = presetName;
+          opt.addEventListener('mousedown', (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            commitName(presetName);
+          });
+          opt.addEventListener('touchstart', (e) => {
+            e.stopPropagation();
+          }, { passive: true });
+          opt.addEventListener('click', (e) => {
+            e.stopPropagation();
+            commitName(presetName);
+          });
+          dropdown.appendChild(opt);
+        });
+
+        ['mousedown', 'touchstart', 'click'].forEach((evt) => {
+          wrap.addEventListener(evt, (e) => e.stopPropagation(), evt === 'touchstart' ? { passive: true } : undefined);
+        });
+
+        input.addEventListener('keydown', (e) => {
+          if (e.key === 'Enter') {
+            e.preventDefault();
+            commitName(input.value);
+          } else if (e.key === 'Escape') {
+            editingNamePlayerId = null;
+            render();
+          }
+        });
+
+        input.addEventListener('blur', () => {
+          setTimeout(() => {
+            if (editingNamePlayerId === player.id) {
+              commitName(input.value);
+            }
+          }, 150);
+        });
+
+        wrap.append(input, dropdown);
+        top.appendChild(wrap);
+
+        setTimeout(() => {
+          input.focus();
+          input.select();
+        }, 0);
+      } else {
+        const nameEl = document.createElement('div');
+        nameEl.className = 'player-name';
+        nameEl.title = '点击修改名字';
+        nameEl.textContent = player.name;
+
+        nameEl.addEventListener('touchstart', (e) => e.stopPropagation(), { passive: true });
+        nameEl.addEventListener('mousedown', (e) => e.stopPropagation());
+        nameEl.addEventListener('click', (e) => {
+          e.stopPropagation();
+          editingNamePlayerId = player.id;
+          render();
+        });
+
+        top.appendChild(nameEl);
+      }
 
       top.addEventListener('touchstart', (e) => {
+        if (editingNamePlayerId === player.id) return;
         if (e.touches.length !== 1) return;
         const touch = e.touches[0];
         beginDrag('touch', player.id, touch.clientX, touch.clientY, touch.identifier);
       }, { passive: true });
 
       top.addEventListener('mousedown', (e) => {
+        if (editingNamePlayerId === player.id) return;
         if (e.button !== 0) return;
         beginDrag('mouse', player.id, e.clientX, e.clientY, null);
       });
 
-      top.addEventListener('click', () => handlePlayerTopTap(player.id));
+      top.addEventListener('click', () => {
+        if (editingNamePlayerId === player.id) return;
+        handlePlayerTopTap(player.id);
+      });
 
       // 主花色显眼角标（放在一体化卡片左上角）
       if (state.trumpSuit && state.trumpPlayerId === player.id && TRUMP_SUITS[state.trumpSuit]) {
@@ -733,67 +821,27 @@
     if (dragState.active && dragState.mode === 'mouse') finishDrag();
   });
 
-  // 统一浮层逻辑：预设名（字母排序）+ 自定义输入 + 主花色选择
-  function openPlayerModal(playerId) {
-    const player = getPlayerById(playerId);
-    if (!player) return;
-    activeModalPlayerId = playerId;
-    playerModalTitle.textContent = `设置「${player.name}」与本局主花色`;
-    nameInput.value = player.name;
-
-    presetNamesGrid.innerHTML = '';
-    PRESET_NAMES.forEach((presetName) => {
-      const btn = document.createElement('button');
-      btn.type = 'button';
-      btn.className = 'preset-name-btn';
-      if (player.name === presetName) btn.classList.add('is-selected');
-      btn.textContent = presetName;
-      btn.addEventListener('click', () => {
-        player.name = presetName;
-        saveState();
-        render();
-        closePlayerModal();
-      });
-      presetNamesGrid.appendChild(btn);
-    });
-
+  // 主花色选择浮层
+  function openTrumpModal(playerId) {
+    pendingTrumpPlayerId = playerId;
     trumpOptions.forEach((btn) => {
       btn.classList.toggle('is-selected', btn.dataset.suit === state.trumpSuit);
     });
-
-    playerModal.hidden = false;
+    trumpModal.hidden = false;
   }
 
-  function closePlayerModal() {
-    activeModalPlayerId = null;
-    playerModal.hidden = true;
+  function closeTrumpModal() {
+    pendingTrumpPlayerId = null;
+    trumpModal.hidden = true;
   }
-
-  function saveCustomName() {
-    if (activeModalPlayerId === null) return;
-    const player = getPlayerById(activeModalPlayerId);
-    const trimmed = nameInput.value.trim();
-    if (player && trimmed) {
-      player.name = trimmed;
-      saveState();
-      render();
-    }
-    closePlayerModal();
-  }
-
-  nameSaveBtn.addEventListener('click', saveCustomName);
-  nameInput.addEventListener('keydown', (e) => {
-    if (e.key === 'Enter') saveCustomName();
-    if (e.key === 'Escape') closePlayerModal();
-  });
 
   trumpOptions.forEach((btn) => {
     btn.addEventListener('click', () => {
       state.trumpSuit = btn.dataset.suit;
-      state.trumpPlayerId = activeModalPlayerId;
+      state.trumpPlayerId = pendingTrumpPlayerId;
       saveState();
       render();
-      closePlayerModal();
+      closeTrumpModal();
     });
   });
 
@@ -802,10 +850,10 @@
     state.trumpPlayerId = null;
     saveState();
     render();
-    closePlayerModal();
+    closeTrumpModal();
   });
 
-  playerModalCloseBtn.addEventListener('click', closePlayerModal);
+  trumpCancelBtn.addEventListener('click', closeTrumpModal);
 
   // 结算、撤销、重置、历史浮层事件
   outcomeButtons.forEach((btn) => {
@@ -844,7 +892,7 @@
     }
   });
 
-  [playerModal, resetModal].forEach((backdrop) => {
+  [trumpModal, resetModal].forEach((backdrop) => {
     backdrop.addEventListener('click', (e) => {
       if (e.target === backdrop) {
         backdrop.hidden = true;
