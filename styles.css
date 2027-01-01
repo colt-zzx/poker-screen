@@ -372,8 +372,8 @@ body {
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 10px;
-  padding: 14px 8px;
+  gap: 5px;
+  padding: 10px 8px;
   cursor: grab;
   touch-action: none;
   -webkit-touch-callout: none;
@@ -435,22 +435,22 @@ body {
   color: var(--text-muted);
 }
 
-/* 庄家皇冠 / 跟庄同盟 大图标（显示在卡片顶部居中） */
+/* 庄家皇冠 / 跟庄同盟 大图标占位（确保所有玩家名严格横向对齐） */
 .role-emblem {
   width: 58px;
-  height: 58px;
+  height: 56px;
   display: flex;
   align-items: center;
   justify-content: center;
-  margin-bottom: -2px;
+  margin-bottom: -6px;
   pointer-events: none;
-  animation: emblem-pop 0.25s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .role-emblem svg {
   width: 54px;
   height: 54px;
   display: block;
+  animation: emblem-pop 0.25s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .role-emblem-banker {
