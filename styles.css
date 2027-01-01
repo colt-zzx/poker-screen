@@ -879,6 +879,26 @@ body {
   display: none;
 }
 
+.history-panel-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 14px 8px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  flex-shrink: 0;
+}
+
+.history-panel-title {
+  font-size: 13px;
+  font-weight: 700;
+  color: #cbd5e1;
+}
+
+.history-undo-btn {
+  padding: 5px 12px;
+  font-size: 13px;
+}
+
 .history-table-wrap {
   flex: 1;
   min-height: 0;
