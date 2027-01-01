@@ -212,13 +212,22 @@
     render();
   }
 
+  function getMaxFollowers(playerCount = state.players.length) {
+    return Math.max(0, Math.floor(playerCount / 2 - 1));
+  }
+
   function toggleFriend(playerId) {
     if (state.bankerId === playerId) {
-      return; // 庄家不能同时设为朋友
+      return; // 庄家不能同时设为跟庄
     }
     if (state.friendIds.includes(playerId)) {
       state.friendIds = state.friendIds.filter((id) => id !== playerId);
     } else {
+      const maxFollowers = getMaxFollowers();
+      if (state.friendIds.length >= maxFollowers) {
+        showToast(`${state.players.length}人局最多只能有 ${maxFollowers} 位跟庄`);
+        return;
+      }
       state.friendIds = [...state.friendIds, playerId];
     }
     saveState();
@@ -322,6 +331,10 @@
     const [removed] = state.players.splice(idx, 1);
     if (state.bankerId === removed.id) state.bankerId = null;
     state.friendIds = state.friendIds.filter((id) => id !== removed.id);
+    const maxFollowers = getMaxFollowers();
+    if (state.friendIds.length > maxFollowers) {
+      state.friendIds = state.friendIds.slice(0, maxFollowers);
+    }
     if (state.trumpPlayerId === removed.id) {
       state.trumpPlayerId = null;
       state.trumpSuit = null;
@@ -757,11 +770,12 @@
         .map((id) => getPlayerById(id))
         .filter(Boolean)
         .map((p) => p.name);
+      const maxFollowers = getMaxFollowers();
       const friendText = friendNames.length > 0 ? friendNames.join('、') : '暂未指定（可双击玩家设为跟庄）';
       const suitText = state.trumpSuit && TRUMP_SUITS[state.trumpSuit]
         ? `${TRUMP_SUITS[state.trumpSuit].symbol}${TRUMP_SUITS[state.trumpSuit].label}`
         : '未定';
-      actionsStatus.textContent = `当前庄家：${banker.name} ｜ 跟庄：${friendText} ｜ 主花色：${suitText}`;
+      actionsStatus.textContent = `当前庄家：${banker.name} ｜ 跟庄 (${friendNames.length}/${maxFollowers})：${friendText} ｜ 主花色：${suitText}`;
       actionsStatus.classList.add('is-ready');
     }
   }
