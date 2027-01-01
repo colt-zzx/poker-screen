@@ -519,29 +519,25 @@
         };
 
         PRESET_NAMES.forEach((presetName) => {
+          if (isNameTakenByOther(presetName, player.id)) return;
+
           const opt = document.createElement('button');
           opt.type = 'button';
           opt.className = 'inline-name-option';
-          const takenByOther = isNameTakenByOther(presetName, player.id);
           if (player.name === presetName) opt.classList.add('is-selected');
-          if (takenByOther) {
-            opt.disabled = true;
-            opt.textContent = `${presetName} (已选)`;
-          } else {
-            opt.textContent = presetName;
-            opt.addEventListener('mousedown', (e) => {
-              e.preventDefault();
-              e.stopPropagation();
-              commitName(presetName);
-            });
-            opt.addEventListener('touchstart', (e) => {
-              e.stopPropagation();
-            }, { passive: true });
-            opt.addEventListener('click', (e) => {
-              e.stopPropagation();
-              commitName(presetName);
-            });
-          }
+          opt.textContent = presetName;
+          opt.addEventListener('mousedown', (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            commitName(presetName);
+          });
+          opt.addEventListener('touchstart', (e) => {
+            e.stopPropagation();
+          }, { passive: true });
+          opt.addEventListener('click', (e) => {
+            e.stopPropagation();
+            commitName(presetName);
+          });
           dropdown.appendChild(opt);
         });
 
