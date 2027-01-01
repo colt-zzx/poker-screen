@@ -7,7 +7,7 @@
   <meta http-equiv="Pragma" content="no-cache" />
   <meta http-equiv="Expires" content="0" />
   <title>找朋友 · 扑克晋级看板</title>
-  <link rel="stylesheet" href="styles.css?v=20270101-4" />
+  <link rel="stylesheet" href="styles.css?v=20270101-5" />
 </head>
 <body>
   <div class="app-shell">
@@ -100,7 +100,7 @@
       <div class="action-section">
         <div class="action-section-head">
           <span class="action-section-title">本局主花色</span>
-          <button type="button" class="action-clear-link" id="trumpClearBtn">无主 / 清除</button>
+          <button type="button" class="action-clear-link" id="trumpClearBtn">清除</button>
         </div>
         <div class="trump-grid" id="trumpGrid">
           <button type="button" class="trump-option" data-suit="spade">
@@ -118,6 +118,10 @@
           <button type="button" class="trump-option is-red" data-suit="diamond">
             <span class="suit-symbol">♦</span>
             <span class="suit-name">方块</span>
+          </button>
+          <button type="button" class="trump-option is-notrump" data-suit="notrump">
+            <span class="suit-symbol">无</span>
+            <span class="suit-name">无主</span>
           </button>
         </div>
       </div>
@@ -189,6 +193,6 @@
 
   <div class="toast-banner" id="toastBanner" role="alert" hidden></div>
 
-  <script src="app.js?v=20270101-4"></script>
+  <script src="app.js?v=20270101-5"></script>
 </body>
 </html>
