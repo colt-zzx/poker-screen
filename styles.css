@@ -736,10 +736,15 @@ body {
 }
 
 .trump-corner-badge.is-notrump {
-  color: #4c1d95;
-  font-size: 20px;
+  color: #6d28d9;
   border-color: #a78bfa;
   box-shadow: 0 6px 18px rgba(0, 0, 0, 0.5), 0 0 18px rgba(167, 139, 250, 0.6);
+}
+
+.trump-corner-badge .notrump-svg {
+  width: 24px;
+  height: 24px;
+  display: block;
 }
 
 /* 第2行：当前级别 */
@@ -1479,11 +1484,6 @@ body {
   background: rgba(139, 92, 246, 0.14);
 }
 
-.trump-option.is-notrump .suit-symbol {
-  font-size: 28px;
-  font-weight: 900;
-}
-
 .trump-option {
   display: flex;
   flex-direction: column;
@@ -1513,8 +1513,19 @@ body {
 }
 
 .suit-symbol {
-  font-size: 38px;
+  width: 40px;
+  height: 40px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 34px;
   line-height: 1;
+}
+
+.suit-symbol .notrump-svg {
+  width: 30px;
+  height: 30px;
+  display: block;
 }
 
 .suit-name {
