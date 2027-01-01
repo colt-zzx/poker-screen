@@ -334,7 +334,77 @@ body {
   text-align: center;
   word-break: break-all;
   line-height: 1.25;
-  padding: 0 4px;
+  padding: 4px 8px;
+  border-radius: 10px;
+  cursor: text;
+  transition: background 0.15s ease;
+}
+
+.player-name:hover {
+  background: rgba(255, 255, 255, 0.08);
+}
+
+/* 原地内联编辑玩家名字（可填 + 可选下拉） */
+.inline-name-wrap {
+  position: relative;
+  width: 100%;
+  z-index: 30;
+}
+
+.inline-name-input {
+  width: 100%;
+  padding: 6px 8px;
+  border-radius: 10px;
+  border: 2px solid #2dd4bf;
+  background: #0b141a;
+  color: #ffffff;
+  font-size: clamp(15px, 1.5vw, 20px);
+  font-weight: 700;
+  text-align: center;
+  outline: none;
+  box-shadow: 0 0 14px rgba(45, 212, 191, 0.35);
+}
+
+.inline-name-dropdown {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: calc(100% + 4px);
+  background: #132229;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  border-radius: 12px;
+  padding: 4px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  max-height: 240px;
+  overflow-y: auto;
+  box-shadow: 0 14px 32px rgba(0, 0, 0, 0.65);
+  z-index: 40;
+}
+
+.inline-name-option {
+  width: 100%;
+  padding: 8px 10px;
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+  color: #f8fafc;
+  font-size: 15px;
+  font-weight: 600;
+  text-align: center;
+  cursor: pointer;
+}
+
+.inline-name-option:hover,
+.inline-name-option:active {
+  background: rgba(45, 212, 191, 0.22);
+  color: #99f6e4;
+}
+
+.inline-name-option.is-selected {
+  background: rgba(245, 158, 11, 0.24);
+  color: #fde68a;
 }
 
 .edit-name-btn {
