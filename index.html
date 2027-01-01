@@ -152,32 +152,13 @@
   <!-- 帮助说明浮层 -->
   <div class="modal-backdrop" id="helpModal" hidden>
     <div class="modal-card modal-card-help" role="dialog" aria-modal="true" aria-labelledby="helpModalTitle">
-      <h2 class="modal-title" id="helpModalTitle">使用帮助与规则说明</h2>
-      <div class="help-content">
-        <div class="help-group">
-          <div class="help-group-title">玩家与手势操作</div>
-          <ul class="help-list">
-            <li><strong>三击玩家卡片</strong>：设置 / 取消庄家（顶部显示金色皇冠）。</li>
-            <li><strong>双击玩家卡片</strong>：设置 / 取消跟庄（顶部显示青色庄盾）。</li>
-            <li><strong>单击玩家卡片</strong>：选择本局主花色，显眼角标将显示在该卡片左上角。</li>
-            <li><strong>点击玩家名字</strong>：原地编辑或从按字母排序的预设名单选择；名字不可重复，清空后恢复为「新玩家」。</li>
-            <li><strong>拖拽玩家卡片</strong>：左右拖动可调整座位顺序，记录表自动对齐。</li>
-            <li><strong>上下 ▲ / ▼ 按钮</strong>：单独调整该玩家当前级别（3 → A）。</li>
-            <li><strong>左右两侧 + / 右上角 ×</strong>：在 4–8 人之间增减玩家（满 8 人自动隐藏 +，大于 4 人显示 ×）。</li>
-          </ul>
-        </div>
-        <div class="help-group">
-          <div class="help-group-title">游戏规则与结算</div>
-          <ul class="help-list">
-            <li><strong>牌局规格</strong>：4 副牌，默认 6 人（支持 4–8 人），全员从 <strong>3</strong> 开始晋级至 <strong>A</strong>。</li>
-            <li><strong>跟庄上限</strong>：<code>⌊玩家数 / 2 − 1⌋</code>（4–5 人最多 1 位，6–7 人最多 2 位，8 人最多 3 位）。</li>
-            <li><strong>结算前提</strong>：须先设置庄家（点亮底部按钮），且所有玩家均已设置名字（不能保留「新玩家」）。</li>
-            <li><strong>庄+跟庄胜（前 3 键）</strong>：庄家与跟庄分别 +1 / +2 / +3；庄家连庄不变，清空跟庄与主花色。</li>
-            <li><strong>闲家胜（后 3 键）</strong>：闲家获胜无变化，跳级 / 跳两级余下闲家分别 +1 / +2；上把庄家从左到右的下一个闲家自动设庄。</li>
-            <li><strong>飞升与持久化</strong>：任一玩家加级超过 A 时触发礼炮庆祝；所有数据自动保存至本地浏览器，刷新页面不会丢失。</li>
-          </ul>
-        </div>
-      </div>
+      <h2 class="modal-title help-modal-title" id="helpModalTitle">操作提示</h2>
+      <ol class="help-list help-list-large">
+        <li><strong>三击玩家卡片：</strong>设置 / 取消庄家</li>
+        <li><strong>双击玩家卡片：</strong>设置 / 取消跟庄</li>
+        <li><strong>单击玩家卡片：</strong>设置本局主花色</li>
+        <li><strong>拖拽玩家卡片：</strong>调整座位顺序</li>
+      </ol>
       <div class="modal-actions">
         <button type="button" class="modal-btn modal-btn-confirm" id="helpCloseBtn">知道了</button>
       </div>
