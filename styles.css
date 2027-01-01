@@ -469,6 +469,7 @@ body {
 }
 
 .role-badge {
+  position: relative;
   font-size: 13px;
   font-weight: 700;
   padding: 3px 12px;
@@ -478,10 +479,10 @@ body {
   color: var(--text-muted);
 }
 
-/* 庄家皇冠 / 跟庄同盟 大图标（绝对定位在顶部，确保身份与名字严格垂直居中并横向对齐） */
+/* 庄家皇冠 / 跟庄同盟 大图标（锚定在身份标签正上方，与标签-名字间距一致，不受屏幕高度影响） */
 .role-emblem {
   position: absolute;
-  top: 10px;
+  bottom: calc(100% + 5px);
   left: 50%;
   transform: translateX(-50%);
   width: 54px;
