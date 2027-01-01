@@ -840,7 +840,7 @@
   function renderHistory() {
     const total = state.history.length;
     const normalRoundCount = state.history.filter((h) => h.outcomeKey !== 'rebel').length;
-    historyTitle.textContent = `对局记录（共 ${normalRoundCount} 局${total > normalRoundCount ? ` · ${total - normalRoundCount} 次造反` : ''}）`;
+    historyTitle.textContent = `对局记录（第 ${normalRoundCount + 1} 局${total > normalRoundCount ? ` · ${total - normalRoundCount} 次造反` : ''}）`;
     historyArrow.textContent = isHistoryOpen ? '收起 ▼' : '展开查看 ▲';
     historyToggle.setAttribute('aria-expanded', String(isHistoryOpen));
     historyPanel.hidden = !isHistoryOpen;
