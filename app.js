@@ -6,6 +6,7 @@
   const MIN_PLAYERS = 4;
   const MAX_PLAYERS = 8;
   const DEFAULT_PLAYERS = 6;
+  const UNSET_PLAYER_NAME = '新玩家';
   const STORAGE_KEY = 'poker_zhaopengyou_state_v1';
   const TAP_WINDOW_MS = 320;
   const DRAG_THRESHOLD_PX = 14;
@@ -33,7 +34,7 @@
     return {
       players: Array.from({ length: DEFAULT_PLAYERS }, (_, i) => ({
         id: i,
-        name: `玩家${i + 1}`,
+        name: UNSET_PLAYER_NAME,
         rankIndex: 0,
       })),
       bankerId: null,
@@ -60,7 +61,7 @@
       return {
         players: parsed.players.map((p, i) => ({
           id: typeof p.id === 'number' ? p.id : i,
-          name: typeof p.name === 'string' && p.name.trim() ? p.name.trim() : `玩家${i + 1}`,
+          name: typeof p.name === 'string' && p.name.trim() ? p.name.trim() : UNSET_PLAYER_NAME,
           rankIndex: clampRank(Number(p.rankIndex) || 0),
         })),
         bankerId: typeof parsed.bankerId === 'number' ? parsed.bankerId : null,
@@ -156,6 +157,11 @@
   const resetCancelBtn = document.getElementById('resetCancelBtn');
   const resetConfirmBtn = document.getElementById('resetConfirmBtn');
 
+  const unnamedModal = document.getElementById('unnamedModal');
+  const unnamedModalDesc = document.getElementById('unnamedModalDesc');
+  const unnamedCloseBtn = document.getElementById('unnamedCloseBtn');
+  const unnamedGoBtn = document.getElementById('unnamedGoBtn');
+
   const ascendOverlay = document.getElementById('ascendOverlay');
   const confettiLayer = document.getElementById('confettiLayer');
   const ascendList = document.getElementById('ascendList');
@@ -241,19 +247,16 @@
     }, 2400);
   }
 
-  function isNameTakenByOther(name, currentPlayerId) {
-    const target = name.trim().toLowerCase();
-    return state.players.some((p) => p.id !== currentPlayerId && p.name.trim().toLowerCase() === target);
+  function isUnnamedPlayer(player) {
+    const trimmed = (player.name || '').trim();
+    return !trimmed || trimmed === UNSET_PLAYER_NAME;
   }
 
-  function nextAvailableDefaultName() {
-    for (let i = 1; i <= MAX_PLAYERS + 8; i += 1) {
-      const candidate = `玩家${i}`;
-      if (!state.players.some((p) => p.name.trim().toLowerCase() === candidate.toLowerCase())) {
-        return candidate;
-      }
-    }
-    return `玩家${Date.now()}`;
+  function isNameTakenByOther(name, currentPlayerId) {
+    const trimmed = name.trim();
+    if (!trimmed || trimmed === UNSET_PLAYER_NAME) return false; // 多个未命名「新玩家」允许共存
+    const target = trimmed.toLowerCase();
+    return state.players.some((p) => p.id !== currentPlayerId && p.name.trim().toLowerCase() === target);
   }
 
   function addPlayerAt(side) {
@@ -266,7 +269,7 @@
     }, -1);
     const newPlayer = {
       id: Math.max(maxId, maxHistId) + 1,
-      name: nextAvailableDefaultName(),
+      name: UNSET_PLAYER_NAME,
       rankIndex: 0,
     };
     if (side === 'left') {
@@ -313,6 +316,13 @@
   // 结算一局
   function applyOutcome(outcomeKey) {
     if (state.bankerId === null) return;
+    const unnamedPlayers = state.players.filter(isUnnamedPlayer);
+    if (unnamedPlayers.length > 0) {
+      unnamedModalDesc.textContent = `当前还有 ${unnamedPlayers.length} 位「${UNSET_PLAYER_NAME}」未设置名字，请先设置全部玩家名字后再点击结算。`;
+      unnamedModal.hidden = false;
+      return;
+    }
+
     const config = OUTCOME_CONFIG[outcomeKey];
     if (!config) return;
 
@@ -588,6 +598,7 @@
       } else {
         const nameEl = document.createElement('div');
         nameEl.className = 'player-name';
+        if (isUnnamedPlayer(player)) nameEl.classList.add('is-unnamed');
         nameEl.title = '点击修改名字';
         nameEl.textContent = player.name;
 
@@ -1046,7 +1057,20 @@
     }
   });
 
-  [trumpModal, resetModal].forEach((backdrop) => {
+  unnamedCloseBtn.addEventListener('click', () => {
+    unnamedModal.hidden = true;
+  });
+
+  unnamedGoBtn.addEventListener('click', () => {
+    unnamedModal.hidden = true;
+    const firstUnnamed = state.players.find(isUnnamedPlayer);
+    if (firstUnnamed) {
+      editingNamePlayerId = firstUnnamed.id;
+      render();
+    }
+  });
+
+  [trumpModal, resetModal, unnamedModal].forEach((backdrop) => {
     backdrop.addEventListener('click', (e) => {
       if (e.target === backdrop) {
         backdrop.hidden = true;
