@@ -14,7 +14,7 @@
         <div class="brand-badge">♠ ♥ ♣ ♦</div>
         <div>
           <h1 class="brand-title">找朋友 · 晋级看板</h1>
-          <p class="brand-sub" id="brandSub">4副牌 · 8人局 · 3 → A</p>
+          <p class="brand-sub" id="brandSub">4副牌 · 6人局 · 3 → A</p>
         </div>
         <span class="round-pill" id="roundPill">第 1 局</span>
         <span class="trump-pill" id="trumpPill">本局主：未定</span>
@@ -28,19 +28,18 @@
       </div>
 
       <div class="top-actions">
-        <div class="count-stepper" aria-label="调整玩家数量">
-          <button type="button" class="count-btn" id="playerMinusBtn" title="减少玩家" aria-label="减少玩家">−</button>
-          <span class="count-val" id="playerCountVal">8人</span>
-          <button type="button" class="count-btn" id="playerPlusBtn" title="增加玩家" aria-label="增加玩家">+</button>
-        </div>
         <button type="button" class="util-btn" id="undoBtn" disabled>↩ 撤销上局</button>
         <button type="button" class="util-btn util-btn-danger" id="resetBtn">↺ 新开一局</button>
       </div>
     </header>
 
-    <!-- 主看板区：8列合并卡片（玩家与对应级别一体化） -->
+    <!-- 主看板区：左右两侧加号 + 中间自适应列玩家与级别卡片 -->
     <main class="board">
-      <section class="grid-8 players-board" id="playersBoard" aria-label="玩家与级别看板"></section>
+      <div class="players-board-wrap">
+        <button type="button" class="side-add-btn" id="addPlayerLeftBtn" title="在左侧添加玩家" aria-label="在左侧添加玩家">+</button>
+        <section class="grid-8 players-board" id="playersBoard" aria-label="玩家与级别看板"></section>
+        <button type="button" class="side-add-btn" id="addPlayerRightBtn" title="在右侧添加玩家" aria-label="在右侧添加玩家">+</button>
+      </div>
 
       <!-- 可伸缩对局记录浮层（默认隐藏） -->
       <section class="history-drawer" id="historyDrawer">
