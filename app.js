@@ -529,13 +529,12 @@
 
         const commitName = (val) => {
           const trimmed = (val || '').trim();
-          if (trimmed) {
-            if (isNameTakenByOther(trimmed, player.id)) {
-              showToast(`名字「${trimmed}」已被其他玩家使用`);
-              editingNamePlayerId = null;
-              render();
-              return;
-            }
+          if (!trimmed) {
+            player.name = UNSET_PLAYER_NAME;
+            saveState();
+          } else if (isNameTakenByOther(trimmed, player.id)) {
+            showToast(`名字「${trimmed}」已被其他玩家使用`);
+          } else {
             player.name = trimmed;
             saveState();
           }
