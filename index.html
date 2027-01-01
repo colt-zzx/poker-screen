@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>找朋友 · 扑克晋级看板</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- 顶部控制栏 -->
+    <header class="top-bar">
+      <div class="brand-group">
+        <div class="brand-badge">♠ ♥ ♣ ♦</div>
+        <div>
+          <h1 class="brand-title">找朋友 · 晋级看板</h1>
+          <p class="brand-sub">4副牌 · 8人局 · 3 → A</p>
+        </div>
+        <span class="round-pill" id="roundPill">第 1 局</span>
+      </div>
+
+      <div class="gesture-hints" aria-label="操作提示">
+        <span class="hint-chip hint-banker">三击玩家名：设/取消庄家</span>
+        <span class="hint-chip hint-friend">双击玩家名：设/取消朋友</span>
+        <span class="hint-chip hint-rank">上下按钮：单独调级</span>
+      </div>
+
+      <div class="top-actions">
+        <button type="button" class="util-btn" id="undoBtn" disabled>↩ 撤销上局</button>
+        <button type="button" class="util-btn util-btn-danger" id="resetBtn">↺ 新开一局</button>
+      </div>
+    </header>
+
+    <!-- 主看板区：8列横屏 -->
+    <main class="board">
+      <!-- 第1行：玩家名字与身份（三击庄家 / 双击朋友） -->
+      <section class="grid-8 players-row" id="playersRow" aria-label="玩家列表"></section>
+
+      <!-- 第2行：当前级别（3 至 A，可触屏单独修改） -->
+      <section class="grid-8 ranks-row" id="ranksRow" aria-label="当前级别"></section>
+
+      <!-- 可伸缩对局记录浮层（默认隐藏） -->
+      <section class="history-drawer" id="historyDrawer">
+        <button type="button" class="history-toggle" id="historyToggle" aria-expanded="false">
+          <span class="history-toggle-left">
+            <span class="history-dot"></span>
+            <span id="historyTitle">对局记录（共 0 局）</span>
+          </span>
+          <span class="history-toggle-arrow" id="historyArrow">展开查看 ▼</span>
+        </button>
+
+        <div class="history-panel" id="historyPanel" hidden>
+          <div class="history-table-wrap">
+            <table class="history-table" id="historyTable">
+              <thead id="historyThead"></thead>
+              <tbody id="historyTbody"></tbody>
+            </table>
+            <div class="history-empty" id="historyEmpty">暂无对局记录，完成一局结算后将在此展示级别变化</div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- 底部6个大按钮：默认不可点击，设置庄家后点亮 -->
+    <footer class="actions-bar" id="actionsBar">
+      <div class="actions-status" id="actionsStatus">请先「三击」任意玩家设置为本局庄家，即可点亮结算按钮</div>
+      <div class="actions-grid">
+        <button type="button" class="outcome-btn outcome-banker" data-outcome="banker_win" disabled>
+          <span class="btn-main">庄+朋友获胜</span>
+          <span class="btn-sub">庄家 &amp; 朋友 分别 +1</span>
+        </button>
+        <button type="button" class="outcome-btn outcome-banker" data-outcome="banker_jump1" disabled>
+          <span class="btn-main">庄+朋友跳级</span>
+          <span class="btn-sub">庄家 &amp; 朋友 分别 +2</span>
+        </button>
+        <button type="button" class="outcome-btn outcome-banker" data-outcome="banker_jump2" disabled>
+          <span class="btn-main">庄+朋友跳两级</span>
+          <span class="btn-sub">庄家 &amp; 朋友 分别 +3</span>
+        </button>
+        <button type="button" class="outcome-btn outcome-idle" data-outcome="idle_win" disabled>
+          <span class="btn-main">闲家获胜</span>
+          <span class="btn-sub">级别无变化</span>
+        </button>
+        <button type="button" class="outcome-btn outcome-idle" data-outcome="idle_jump1" disabled>
+          <span class="btn-main">闲家跳级</span>
+          <span class="btn-sub">余下闲家 分别 +1</span>
+        </button>
+        <button type="button" class="outcome-btn outcome-idle" data-outcome="idle_jump2" disabled>
+          <span class="btn-main">闲家跳两级</span>
+          <span class="btn-sub">余下闲家 分别 +2</span>
+        </button>
+      </div>
+    </footer>
+  </div>
+
+  <!-- 修改玩家名字弹窗 -->
+  <div class="modal-backdrop" id="nameModal" hidden>
+    <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="nameModalTitle">
+      <h2 class="modal-title" id="nameModalTitle">修改玩家名称</h2>
+      <input type="text" class="modal-input" id="nameInput" maxlength="12" placeholder="输入玩家名字" />
+      <div class="modal-actions">
+        <button type="button" class="modal-btn modal-btn-cancel" id="nameCancelBtn">取消</button>
+        <button type="button" class="modal-btn modal-btn-confirm" id="nameSaveBtn">保存</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 重置确认弹窗 -->
+  <div class="modal-backdrop" id="resetModal" hidden>
+    <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="resetModalTitle">
+      <h2 class="modal-title" id="resetModalTitle">确认新开一局？</h2>
+      <p class="modal-desc">所有玩家级别将重置回 <strong>3</strong>，本场对局记录将被清空（保留玩家名字）。</p>
+      <div class="modal-actions">
+        <button type="button" class="modal-btn modal-btn-cancel" id="resetCancelBtn">取消</button>
+        <button type="button" class="modal-btn modal-btn-danger" id="resetConfirmBtn">确认重置</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 飞升庆祝浮层 -->
+  <div class="ascend-overlay" id="ascendOverlay" hidden>
+    <div class="confetti-layer" id="confettiLayer" aria-hidden="true"></div>
+    <div class="ascend-card" role="dialog" aria-modal="true" aria-labelledby="ascendTitle">
+      <div class="ascend-icon">🎊 🎆 🎊</div>
+      <h2 class="ascend-title" id="ascendTitle">恭喜飞升！</h2>
+      <div class="ascend-list" id="ascendList"></div>
+      <button type="button" class="ascend-close-btn" id="ascendCloseBtn">继续游戏</button>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
