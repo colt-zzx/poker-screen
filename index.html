@@ -85,31 +85,50 @@
     </footer>
   </div>
 
-  <!-- 主花色选择浮层 -->
+  <!-- 玩家操作浮层（主花色 + 造反） -->
   <div class="modal-backdrop" id="trumpModal" hidden>
-    <div class="modal-card modal-card-wide" role="dialog" aria-modal="true" aria-labelledby="trumpModalTitle">
-      <h2 class="modal-title" id="trumpModalTitle">选择本局主花色</h2>
-      <div class="trump-grid" id="trumpGrid">
-        <button type="button" class="trump-option" data-suit="spade">
-          <span class="suit-symbol">♠</span>
-          <span class="suit-name">黑桃</span>
-        </button>
-        <button type="button" class="trump-option is-red" data-suit="heart">
-          <span class="suit-symbol">♥</span>
-          <span class="suit-name">红桃</span>
-        </button>
-        <button type="button" class="trump-option" data-suit="club">
-          <span class="suit-symbol">♣</span>
-          <span class="suit-name">梅花</span>
-        </button>
-        <button type="button" class="trump-option is-red" data-suit="diamond">
-          <span class="suit-symbol">♦</span>
-          <span class="suit-name">方块</span>
-        </button>
+    <div class="modal-card modal-card-action" role="dialog" aria-modal="true" aria-labelledby="trumpModalTitle">
+      <div class="action-modal-header">
+        <h2 class="modal-title" id="trumpModalTitle">本局操作</h2>
+        <button type="button" class="action-modal-close" id="trumpCancelBtn" aria-label="关闭">×</button>
       </div>
-      <div class="modal-actions">
-        <button type="button" class="modal-btn modal-btn-cancel" id="trumpClearBtn">无主 / 清除</button>
-        <button type="button" class="modal-btn modal-btn-cancel" id="trumpCancelBtn">取消</button>
+
+      <div class="action-section">
+        <div class="action-section-head">
+          <span class="action-section-title">本局主花色</span>
+          <button type="button" class="action-clear-link" id="trumpClearBtn">无主 / 清除</button>
+        </div>
+        <div class="trump-grid" id="trumpGrid">
+          <button type="button" class="trump-option" data-suit="spade">
+            <span class="suit-symbol">♠</span>
+            <span class="suit-name">黑桃</span>
+          </button>
+          <button type="button" class="trump-option is-red" data-suit="heart">
+            <span class="suit-symbol">♥</span>
+            <span class="suit-name">红桃</span>
+          </button>
+          <button type="button" class="trump-option" data-suit="club">
+            <span class="suit-symbol">♣</span>
+            <span class="suit-name">梅花</span>
+          </button>
+          <button type="button" class="trump-option is-red" data-suit="diamond">
+            <span class="suit-symbol">♦</span>
+            <span class="suit-name">方块</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="action-divider"></div>
+
+      <div class="action-section action-rebel-box">
+        <div class="rebel-info">
+          <div class="rebel-title-row">
+            <span class="rebel-title">造反（重新抢庄）</span>
+            <span class="rebel-quota" id="rebelQuotaBadge">已用 0/2</span>
+          </div>
+          <p class="rebel-desc">手牌分值（5/10/K，K算10分）≤ 20 可造反；现有庄家取消，全员级别不变。</p>
+        </div>
+        <button type="button" class="rebel-trigger-btn" id="rebelBtn">发起造反</button>
       </div>
     </div>
   </div>
