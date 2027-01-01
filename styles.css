@@ -777,9 +777,9 @@ body {
   font-weight: 600;
 }
 
-/* 可伸缩记录浮层 */
+/* 可伸缩记录浮层（向上展开，最高至页眉下方） */
 .history-drawer {
-  position: relative;
+  position: static;
   flex-shrink: 0;
   z-index: 20;
 }
@@ -821,12 +821,13 @@ body {
   position: absolute;
   left: 0;
   right: 0;
-  top: calc(100% + 6px);
-  max-height: 44vh;
+  bottom: 48px;
+  max-height: calc(100% - 48px);
+  z-index: 30;
   background: var(--surface-elevated);
   border: 1px solid rgba(255, 255, 255, 0.18);
   border-radius: var(--radius-lg);
-  box-shadow: 0 18px 42px rgba(0, 0, 0, 0.6);
+  box-shadow: 0 -18px 42px rgba(0, 0, 0, 0.55);
   backdrop-filter: blur(12px);
   overflow: hidden;
   display: flex;
@@ -838,8 +839,9 @@ body {
 }
 
 .history-table-wrap {
+  flex: 1;
+  min-height: 0;
   overflow-y: auto;
-  max-height: 44vh;
   padding: 8px 12px 12px;
 }
 
