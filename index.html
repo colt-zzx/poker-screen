@@ -14,7 +14,7 @@
         <div class="brand-badge">♠ ♥ ♣ ♦</div>
         <div>
           <h1 class="brand-title">找朋友 · 晋级看板</h1>
-          <p class="brand-sub">4副牌 · 8人局 · 3 → A</p>
+          <p class="brand-sub" id="brandSub">4副牌 · 8人局 · 3 → A</p>
         </div>
         <span class="round-pill" id="roundPill">第 1 局</span>
         <span class="trump-pill" id="trumpPill">本局主：未定</span>
@@ -28,6 +28,11 @@
       </div>
 
       <div class="top-actions">
+        <div class="count-stepper" aria-label="调整玩家数量">
+          <button type="button" class="count-btn" id="playerMinusBtn" title="减少玩家" aria-label="减少玩家">−</button>
+          <span class="count-val" id="playerCountVal">8人</span>
+          <button type="button" class="count-btn" id="playerPlusBtn" title="增加玩家" aria-label="增加玩家">+</button>
+        </div>
         <button type="button" class="util-btn" id="undoBtn" disabled>↩ 撤销上局</button>
         <button type="button" class="util-btn util-btn-danger" id="resetBtn">↺ 新开一局</button>
       </div>
@@ -142,6 +147,8 @@
       <button type="button" class="ascend-close-btn" id="ascendCloseBtn">继续游戏</button>
     </div>
   </div>
+
+  <div class="toast-banner" id="toastBanner" role="alert" hidden></div>
 
   <script src="app.js"></script>
 </body>
