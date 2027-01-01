@@ -234,24 +234,30 @@ body {
 }
 
 .modal-card-help {
-  max-width: 680px;
-  padding: 28px 34px;
-  gap: 20px;
+  max-width: 480px;
+  padding: 24px 28px;
+  gap: 16px;
 }
 
 .help-modal-title {
-  font-size: 24px;
+  font-size: 19px;
+  font-weight: 700;
   color: #fde68a;
+  letter-spacing: 0.5px;
 }
 
 .help-list-large {
   margin: 0;
-  padding-left: 28px;
+  padding-left: 22px;
   display: flex;
   flex-direction: column;
-  gap: 14px;
-  font-size: 21px;
-  line-height: 1.5;
+  gap: 10px;
+  font-size: 15px;
+  line-height: 1.6;
+  color: #e2e8f0;
+}
+
+.help-list-large strong {
   color: #f8fafc;
 }
 
@@ -433,6 +439,16 @@ body {
   border-radius: 0 0 calc(var(--radius-lg) - 2px) calc(var(--radius-lg) - 2px);
 }
 
+.player-unit.is-banker .rank-value {
+  color: #fcd34d;
+  text-shadow: 0 0 18px rgba(245, 158, 11, 0.38);
+}
+
+.player-unit.is-friend .rank-value {
+  color: #5eead4;
+  text-shadow: 0 0 18px rgba(45, 212, 191, 0.34);
+}
+
 .player-unit.is-ace .rank-bottom {
   background: linear-gradient(180deg, rgba(251, 113, 133, 0.18), rgba(245, 158, 11, 0.12));
 }
@@ -462,20 +478,23 @@ body {
   color: var(--text-muted);
 }
 
-/* 庄家皇冠 / 跟庄同盟 大图标占位（确保所有玩家名严格横向对齐） */
+/* 庄家皇冠 / 跟庄同盟 大图标（绝对定位在顶部，确保身份与名字严格垂直居中并横向对齐） */
 .role-emblem {
-  width: 58px;
-  height: 56px;
+  position: absolute;
+  top: 10px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 54px;
+  height: 54px;
   display: flex;
   align-items: center;
   justify-content: center;
-  margin-bottom: -6px;
   pointer-events: none;
 }
 
 .role-emblem svg {
-  width: 54px;
-  height: 54px;
+  width: 50px;
+  height: 50px;
   display: block;
   animation: emblem-pop 0.25s cubic-bezier(0.22, 1, 0.36, 1);
 }
