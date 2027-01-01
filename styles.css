@@ -662,26 +662,66 @@ body {
   background: rgba(255, 255, 255, 0.18);
 }
 
-/* 玩家方框左上角的主花色显眼角标 */
+/* 玩家卡片右下角的主花色显眼角标 */
 .trump-corner-badge {
   position: absolute;
-  top: -10px;
-  left: -8px;
+  bottom: 8px;
+  right: 8px;
   z-index: 4;
-  min-width: 44px;
-  height: 44px;
-  padding: 0 8px;
-  border-radius: 14px;
+  min-width: 38px;
+  height: 38px;
+  padding: 0 7px;
+  border-radius: 12px;
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 28px;
+  font-size: 24px;
   font-weight: 900;
   line-height: 1;
   background: #ffffff;
-  border: 3px solid #f59e0b;
-  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.5), 0 0 16px rgba(245, 158, 11, 0.55);
+  border: 2.5px solid #f59e0b;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.45), 0 0 12px rgba(245, 158, 11, 0.5);
   pointer-events: none;
+}
+
+/* 玩家卡片左下角的造反图标（最多显示2个） */
+.rebel-badges {
+  position: absolute;
+  bottom: 8px;
+  left: 8px;
+  z-index: 4;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  pointer-events: none;
+}
+
+.rebel-badge-icon {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: linear-gradient(145deg, #ef4444, #991b1b);
+  border: 1.5px solid #fca5a5;
+  box-shadow: 0 4px 12px rgba(239, 68, 68, 0.5);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.rebel-badge-icon svg {
+  width: 17px;
+  height: 17px;
+  display: block;
+}
+
+/* 对局记录：造反标签与行样式 */
+.history-role-rebel {
+  background: rgba(239, 68, 68, 0.28);
+  color: #fca5a5;
+}
+
+.history-row-rebel td {
+  background: rgba(239, 68, 68, 0.08);
 }
 
 .trump-corner-badge.is-red {
@@ -1254,6 +1294,150 @@ body {
 
 .ascend-close-btn:active {
   transform: scale(0.96);
+}
+
+/* 主花色与造反统一操作浮层 */
+.modal-card-action {
+  max-width: 520px;
+  padding: 22px 24px;
+  gap: 16px;
+}
+
+.action-modal-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.action-modal-close {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  background: rgba(255, 255, 255, 0.08);
+  color: #cbd5e1;
+  font-size: 20px;
+  line-height: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+.action-modal-close:active {
+  background: rgba(255, 255, 255, 0.18);
+}
+
+.action-section {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.action-section-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.action-section-title {
+  font-size: 14px;
+  font-weight: 700;
+  color: #cbd5e1;
+}
+
+.action-clear-link {
+  border: none;
+  background: transparent;
+  color: #94a3b8;
+  font-size: 13px;
+  font-weight: 600;
+  padding: 4px 8px;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.action-clear-link:active {
+  background: rgba(255, 255, 255, 0.1);
+  color: #f8fafc;
+}
+
+.action-divider {
+  height: 1px;
+  background: rgba(255, 255, 255, 0.1);
+}
+
+.action-rebel-box {
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 14px 16px;
+  border-radius: 14px;
+  background: rgba(239, 68, 68, 0.1);
+  border: 1px solid rgba(239, 68, 68, 0.32);
+}
+
+.rebel-info {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.rebel-title-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.rebel-title {
+  font-size: 15px;
+  font-weight: 700;
+  color: #fecaca;
+}
+
+.rebel-quota {
+  font-size: 12px;
+  font-weight: 700;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: rgba(239, 68, 68, 0.25);
+  color: #fca5a5;
+}
+
+.rebel-desc {
+  font-size: 12px;
+  color: #cbd5e1;
+  line-height: 1.4;
+}
+
+.rebel-trigger-btn {
+  flex-shrink: 0;
+  padding: 11px 18px;
+  border-radius: 11px;
+  border: 1px solid rgba(252, 165, 165, 0.55);
+  background: linear-gradient(145deg, #dc2626, #991b1b);
+  color: #ffffff;
+  font-size: 15px;
+  font-weight: 700;
+  cursor: pointer;
+  box-shadow: 0 6px 16px rgba(220, 38, 38, 0.32);
+  transition: transform 0.1s ease, opacity 0.15s ease;
+}
+
+.rebel-trigger-btn:active:not(:disabled) {
+  transform: scale(0.95);
+}
+
+.rebel-trigger-btn:disabled {
+  background: rgba(51, 65, 85, 0.7);
+  border-color: rgba(255, 255, 255, 0.1);
+  color: #94a3b8;
+  box-shadow: none;
+  cursor: not-allowed;
 }
 
 /* 主花色选择网格 */
