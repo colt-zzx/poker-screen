@@ -6,6 +6,7 @@
   const MIN_PLAYERS = 4;
   const MAX_PLAYERS = 8;
   const DEFAULT_PLAYERS = 6;
+  const MAX_REBEL_COUNT = 2;
   const UNSET_PLAYER_NAME = '新玩家';
   const STORAGE_KEY = 'poker_zhaopengyou_state_v1';
   const TAP_WINDOW_MS = 320;
@@ -13,6 +14,15 @@
 
   // 预设玩家名（严格按字母排序）
   const PRESET_NAMES = ['Angely', 'Colt', 'Doris', 'Michael', 'Sam', 'Shirley', 'Spring', 'Taylor'];
+
+  const REBEL_ICON_SVG = `
+    <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+      <path d="M14.5 4L20 4L20 9.5L10.5 19L5 13.5L14.5 4Z" fill="#fecaca" stroke="#fef2f2" stroke-width="1.4" stroke-linejoin="round"/>
+      <path d="M4 20L7.5 16.5M3.5 16.5L7.5 20.5" stroke="#fde68a" stroke-width="1.8" stroke-linecap="round"/>
+      <path d="M9.5 4L4 4L4 9.5L13.5 19L19 13.5L9.5 4Z" fill="#fca5a5" fill-opacity="0.7" stroke="#fef2f2" stroke-width="1.4" stroke-linejoin="round"/>
+      <path d="M20 20L16.5 16.5M20.5 16.5L16.5 20.5" stroke="#fde68a" stroke-width="1.8" stroke-linecap="round"/>
+    </svg>
+  `;
 
   const TRUMP_SUITS = {
     spade: { symbol: '♠', label: '黑桃', isRed: false },
@@ -69,6 +79,7 @@
         id: i,
         name: UNSET_PLAYER_NAME,
         rankIndex: 0,
+        rebelCount: 0,
       })),
       bankerId: null,
       friendIds: [],
@@ -96,6 +107,7 @@
           id: typeof p.id === 'number' ? p.id : i,
           name: typeof p.name === 'string' && p.name.trim() ? p.name.trim() : UNSET_PLAYER_NAME,
           rankIndex: clampRank(Number(p.rankIndex) || 0),
+          rebelCount: Math.max(0, Math.min(MAX_REBEL_COUNT, Number(p.rebelCount) || 0)),
         })),
         bankerId: typeof parsed.bankerId === 'number' ? parsed.bankerId : null,
         friendIds: Array.isArray(parsed.friendIds) ? parsed.friendIds : [],
@@ -183,9 +195,12 @@
   const historyEmpty = document.getElementById('historyEmpty');
 
   const trumpModal = document.getElementById('trumpModal');
+  const trumpModalTitle = document.getElementById('trumpModalTitle');
   const trumpOptions = Array.from(document.querySelectorAll('.trump-option'));
   const trumpClearBtn = document.getElementById('trumpClearBtn');
   const trumpCancelBtn = document.getElementById('trumpCancelBtn');
+  const rebelQuotaBadge = document.getElementById('rebelQuotaBadge');
+  const rebelBtn = document.getElementById('rebelBtn');
 
   const resetModal = document.getElementById('resetModal');
   const resetCancelBtn = document.getElementById('resetCancelBtn');
@@ -314,6 +329,7 @@
       id: Math.max(maxId, maxHistId) + 1,
       name: UNSET_PLAYER_NAME,
       rankIndex: 0,
+      rebelCount: 0,
     };
     if (side === 'left') {
       state.players.unshift(newPlayer);
@@ -358,6 +374,55 @@
       }
     }
     return state.players[(bankerIdx + 1) % count].id;
+  }
+
+  // 触发造反（手牌分值 ≤ 20，每名玩家最多 2 次）
+  function triggerRebel(playerId) {
+    const player = getPlayerById(playerId);
+    if (!player) return;
+    if ((player.rebelCount || 0) >= MAX_REBEL_COUNT) {
+      showToast(`${player.name} 已达到造反上限（${MAX_REBEL_COUNT} 次）`);
+      return;
+    }
+
+    state.undoStack.push(snapshotForUndo());
+    if (state.undoStack.length > 30) {
+      state.undoStack.shift();
+    }
+
+    player.rebelCount = (player.rebelCount || 0) + 1;
+
+    const ranksById = {};
+    const playerNamesById = {};
+    state.players.forEach((p) => {
+      ranksById[p.id] = p.rankIndex;
+      playerNamesById[p.id] = p.name;
+    });
+
+    const normalRoundCount = state.history.filter((h) => h.outcomeKey !== 'rebel').length;
+    state.history.push({
+      round: normalRoundCount + 1,
+      outcomeKey: 'rebel',
+      outcomeLabel: `${player.name} 造反（重新抢庄）`,
+      rebelPlayerId: player.id,
+      bankerId: state.bankerId,
+      friendIds: [...state.friendIds],
+      trumpSuit: state.trumpSuit,
+      ranksBeforeById: ranksById,
+      ranksAfterById: ranksById,
+      playerNamesById,
+    });
+
+    // 取消现有庄家/跟庄/主花色，重新抢庄，所有玩家级别不变
+    state.bankerId = null;
+    state.friendIds = [];
+    state.trumpSuit = null;
+    state.trumpPlayerId = null;
+
+    saveState();
+    render();
+    closeTrumpModal();
+    showToast(`⚔ ${player.name} 造反！请重新抢庄`);
   }
 
   // 结算一局
@@ -410,8 +475,9 @@
       playerNamesById[p.id] = p.name;
     });
 
+    const normalRoundCount = state.history.filter((h) => h.outcomeKey !== 'rebel').length;
     state.history.push({
-      round: state.history.length + 1,
+      round: normalRoundCount + 1,
       outcomeKey,
       outcomeLabel: config.label,
       bankerId: state.bankerId,
@@ -489,6 +555,7 @@
   function resetGame() {
     state.players.forEach((p) => {
       p.rankIndex = 0;
+      p.rebelCount = 0;
     });
     state.bankerId = null;
     state.friendIds = [];
@@ -510,7 +577,8 @@
 
   function renderHeader() {
     const count = state.players.length;
-    roundPill.textContent = `第 ${state.history.length + 1} 局`;
+    const normalRoundCount = state.history.filter((h) => h.outcomeKey !== 'rebel').length;
+    roundPill.textContent = `第 ${normalRoundCount + 1} 局`;
     const isFull = count >= MAX_PLAYERS;
     addPlayerLeftBtn.hidden = isFull;
     addPlayerRightBtn.hidden = isFull;
@@ -684,14 +752,29 @@
         handlePlayerTopTap(player.id);
       });
 
-      // 主花色显眼角标（放在一体化卡片左上角）
+      // 主花色显眼角标（放在玩家区右下角）
       if (state.trumpSuit && state.trumpPlayerId === player.id && TRUMP_SUITS[state.trumpSuit]) {
         const suit = TRUMP_SUITS[state.trumpSuit];
         const trumpBadge = document.createElement('div');
         trumpBadge.className = `trump-corner-badge ${suit.isRed ? 'is-red' : 'is-black'}`;
         trumpBadge.setAttribute('aria-label', `主花色 ${suit.label}`);
         trumpBadge.textContent = suit.symbol;
-        unit.appendChild(trumpBadge);
+        top.appendChild(trumpBadge);
+      }
+
+      // 造反角标（放在玩家区左下角，最多展示 2 个）
+      const rebelCount = Math.max(0, Math.min(MAX_REBEL_COUNT, player.rebelCount || 0));
+      if (rebelCount > 0) {
+        const rebelWrap = document.createElement('div');
+        rebelWrap.className = 'rebel-badges';
+        rebelWrap.setAttribute('aria-label', `已造反 ${rebelCount} 次`);
+        for (let r = 0; r < rebelCount; r += 1) {
+          const icon = document.createElement('span');
+          icon.className = 'rebel-badge-icon';
+          icon.innerHTML = REBEL_ICON_SVG;
+          rebelWrap.appendChild(icon);
+        }
+        top.appendChild(rebelWrap);
       }
 
       // 超过4个玩家时，右上角显示删除图标
@@ -761,7 +844,8 @@
 
   function renderHistory() {
     const total = state.history.length;
-    historyTitle.textContent = `对局记录（共 ${total} 局）`;
+    const normalRoundCount = state.history.filter((h) => h.outcomeKey !== 'rebel').length;
+    historyTitle.textContent = `对局记录（共 ${normalRoundCount} 局${total > normalRoundCount ? ` · ${total - normalRoundCount} 次造反` : ''}）`;
     historyArrow.textContent = isHistoryOpen ? '收起 ▼' : '展开查看 ▲';
     historyToggle.setAttribute('aria-expanded', String(isHistoryOpen));
     historyPanel.hidden = !isHistoryOpen;
@@ -819,11 +903,17 @@
     historyTbody.innerHTML = '';
     for (let i = 0; i < total; i += 1) {
       const item = state.history[i];
+      const isRebel = item.outcomeKey === 'rebel';
       const tr = document.createElement('tr');
+      if (isRebel) tr.className = 'history-row-rebel';
 
       const tdRound = document.createElement('td');
-      const suitPrefix = item.trumpSuit && TRUMP_SUITS[item.trumpSuit] ? `${TRUMP_SUITS[item.trumpSuit].symbol} ` : '';
-      tdRound.textContent = `${suitPrefix}第 ${item.round} 局`;
+      if (isRebel) {
+        tdRound.textContent = '⚔ 造反';
+      } else {
+        const suitPrefix = item.trumpSuit && TRUMP_SUITS[item.trumpSuit] ? `${TRUMP_SUITS[item.trumpSuit].symbol} ` : '';
+        tdRound.textContent = `${suitPrefix}第 ${item.round} 局`;
+      }
       tr.appendChild(tdRound);
 
       const tdOutcome = document.createElement('td');
@@ -862,7 +952,12 @@
           td.appendChild(deltaSpan);
         }
 
-        if (item.bankerId === col.id) {
+        if (isRebel && item.rebelPlayerId === col.id) {
+          const tag = document.createElement('span');
+          tag.className = 'history-role-tag history-role-rebel';
+          tag.textContent = '反';
+          td.appendChild(tag);
+        } else if (item.bankerId === col.id) {
           const tag = document.createElement('span');
           tag.className = 'history-role-tag history-role-banker';
           tag.textContent = '庄';
@@ -1020,9 +1115,17 @@
     if (dragState.active && dragState.mode === 'mouse') finishDrag();
   });
 
-  // 主花色选择浮层
+  // 玩家操作浮层（主花色 + 造反）
   function openTrumpModal(playerId) {
     pendingTrumpPlayerId = playerId;
+    const player = getPlayerById(playerId);
+    const used = player ? Math.max(0, Math.min(MAX_REBEL_COUNT, player.rebelCount || 0)) : 0;
+
+    trumpModalTitle.textContent = player ? `${player.name} · 操作` : '本局操作';
+    rebelQuotaBadge.textContent = `已用 ${used}/${MAX_REBEL_COUNT}`;
+    rebelBtn.disabled = used >= MAX_REBEL_COUNT;
+    rebelBtn.textContent = used >= MAX_REBEL_COUNT ? '已达上限' : '发起造反';
+
     trumpOptions.forEach((btn) => {
       btn.classList.toggle('is-selected', btn.dataset.suit === state.trumpSuit);
     });
@@ -1053,6 +1156,12 @@
   });
 
   trumpCancelBtn.addEventListener('click', closeTrumpModal);
+
+  rebelBtn.addEventListener('click', () => {
+    if (pendingTrumpPlayerId !== null) {
+      triggerRebel(pendingTrumpPlayerId);
+    }
+  });
 
   // 结算、撤销、重置、历史浮层事件
   outcomeButtons.forEach((btn) => {
