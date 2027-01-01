@@ -766,7 +766,7 @@
   function renderHistory() {
     const total = state.history.length;
     historyTitle.textContent = `对局记录（共 ${total} 局）`;
-    historyArrow.textContent = isHistoryOpen ? '收起 ▲' : '展开查看 ▼';
+    historyArrow.textContent = isHistoryOpen ? '收起 ▼' : '展开查看 ▲';
     historyToggle.setAttribute('aria-expanded', String(isHistoryOpen));
     historyPanel.hidden = !isHistoryOpen;
 
