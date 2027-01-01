@@ -554,21 +554,17 @@
       const top = document.createElement('div');
       top.className = 'player-top';
 
-      // 固定高度占位槽：确保所有列的角色标签与玩家名严格横向对齐
-      const emblem = document.createElement('div');
-      emblem.className = 'role-emblem';
-      if (isBanker) {
-        emblem.classList.add('role-emblem-banker');
-        emblem.innerHTML = BANKER_CROWN_SVG;
-      } else if (isFriend) {
-        emblem.classList.add('role-emblem-friend');
-        emblem.innerHTML = FOLLOWER_EMBLEM_SVG;
-      }
-      top.appendChild(emblem);
-
       const badge = document.createElement('span');
       badge.className = 'role-badge';
       badge.textContent = isBanker ? '庄家' : isFriend ? '跟庄' : '闲家';
+
+      // 锚定在身份标签正上方，保持与标签-名字相同间距且不影响垂直居中
+      if (isBanker || isFriend) {
+        const emblem = document.createElement('span');
+        emblem.className = `role-emblem ${isBanker ? 'role-emblem-banker' : 'role-emblem-friend'}`;
+        emblem.innerHTML = isBanker ? BANKER_CROWN_SVG : FOLLOWER_EMBLEM_SVG;
+        badge.appendChild(emblem);
+      }
 
       top.appendChild(badge);
 
