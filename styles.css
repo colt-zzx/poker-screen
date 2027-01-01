@@ -874,6 +874,39 @@ body {
   font-weight: 800;
 }
 
+.current-trump-tag {
+  margin-left: 8px;
+  font-weight: 700;
+}
+
+.current-trump-tag.is-red {
+  color: #fca5a5;
+}
+
+.current-trump-tag.is-black {
+  color: #bae6fd;
+}
+
+.current-trump-tag.is-notrump {
+  color: #ddd6fe;
+}
+
+.history-trump-cell {
+  font-weight: 700;
+}
+
+.history-trump-cell.is-red {
+  color: #fca5a5;
+}
+
+.history-trump-cell.is-black {
+  color: #e2e8f0;
+}
+
+.history-trump-cell.is-notrump {
+  color: #ddd6fe;
+}
+
 .history-panel {
   position: absolute;
   left: 0;
