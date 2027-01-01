@@ -869,6 +869,11 @@ body {
   font-size: 13px;
 }
 
+.current-round-num {
+  color: #7dd3fc;
+  font-weight: 800;
+}
+
 .history-panel {
   position: absolute;
   left: 0;
