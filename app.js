@@ -525,10 +525,15 @@
   function showAscendOverlay(names) {
     ascendList.innerHTML = '';
     names.forEach((name) => {
-      const badge = document.createElement('div');
-      badge.className = 'ascend-item';
-      badge.textContent = `🎉 ${name}飞升！`;
-      ascendList.appendChild(badge);
+      const line = document.createElement('div');
+      line.className = 'ascend-item';
+      line.appendChild(document.createTextNode('恭喜'));
+      const nameSpan = document.createElement('span');
+      nameSpan.className = 'ascend-gold-name';
+      nameSpan.textContent = name;
+      line.appendChild(nameSpan);
+      line.appendChild(document.createTextNode('飞升！'));
+      ascendList.appendChild(line);
     });
 
     ascendOverlay.hidden = false;
