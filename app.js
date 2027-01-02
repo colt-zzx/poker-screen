@@ -218,9 +218,13 @@
   const unnamedGoBtn = document.getElementById('unnamedGoBtn');
 
   const ascendOverlay = document.getElementById('ascendOverlay');
+  const fireworksCanvas = document.getElementById('fireworksCanvas');
   const confettiLayer = document.getElementById('confettiLayer');
   const ascendList = document.getElementById('ascendList');
   const ascendCloseBtn = document.getElementById('ascendCloseBtn');
+
+  let fireworksRafId = null;
+  let fireworksTimerId = null;
 
   function ensureAllPlayersNamed(actionLabel) {
     const unnamedPlayers = state.players.filter(isUnnamedPlayer);
@@ -523,34 +527,147 @@
     names.forEach((name) => {
       const badge = document.createElement('div');
       badge.className = 'ascend-item';
-      badge.textContent = `🎉 ${name}飞升`;
+      badge.textContent = `🎉 ${name}飞升！`;
       ascendList.appendChild(badge);
     });
 
-    launchConfetti();
     ascendOverlay.hidden = false;
+    launchConfetti();
+    startFireworks();
   }
 
   function hideAscendOverlay() {
     ascendOverlay.hidden = true;
     confettiLayer.innerHTML = '';
+    stopFireworks();
   }
 
   function launchConfetti() {
     confettiLayer.innerHTML = '';
-    const colors = ['#f59e0b', '#ef4444', '#2dd4bf', '#38bdf8', '#fde047', '#f472b6'];
-    const count = 70;
+    const colors = ['#fde047', '#f59e0b', '#ef4444', '#2dd4bf', '#38bdf8', '#f472b6', '#a78bfa'];
+    const count = 110;
     for (let i = 0; i < count; i += 1) {
       const piece = document.createElement('span');
       piece.className = 'confetti-piece';
       piece.style.left = `${Math.random() * 100}%`;
       piece.style.backgroundColor = colors[i % colors.length];
-      piece.style.animationDelay = `${(Math.random() * 0.7).toFixed(2)}s`;
-      piece.style.setProperty('--fall-duration', `${(2.0 + Math.random() * 1.4).toFixed(2)}s`);
-      piece.style.setProperty('--drift-x', `${Math.round((Math.random() - 0.5) * 180)}px`);
-      piece.style.setProperty('--spin', `${Math.round(360 + Math.random() * 720)}deg`);
+      piece.style.animationDelay = `${(Math.random() * 1.4).toFixed(2)}s`;
+      piece.style.setProperty('--fall-duration', `${(2.4 + Math.random() * 2.0).toFixed(2)}s`);
+      piece.style.setProperty('--drift-x', `${Math.round((Math.random() - 0.5) * 260)}px`);
+      piece.style.setProperty('--spin', `${Math.round(420 + Math.random() * 900)}deg`);
       confettiLayer.appendChild(piece);
     }
+  }
+
+  function stopFireworks() {
+    if (fireworksRafId !== null) {
+      cancelAnimationFrame(fireworksRafId);
+      fireworksRafId = null;
+    }
+    if (fireworksTimerId !== null) {
+      clearInterval(fireworksTimerId);
+      fireworksTimerId = null;
+    }
+    if (fireworksCanvas) {
+      const ctx = fireworksCanvas.getContext('2d');
+      if (ctx) ctx.clearRect(0, 0, fireworksCanvas.width, fireworksCanvas.height);
+    }
+  }
+
+  function startFireworks() {
+    stopFireworks();
+    if (!fireworksCanvas) return;
+    const ctx = fireworksCanvas.getContext('2d');
+    if (!ctx) return;
+
+    const resize = () => {
+      fireworksCanvas.width = window.innerWidth;
+      fireworksCanvas.height = window.innerHeight;
+    };
+    resize();
+
+    const palettes = [
+      ['#fde047', '#f59e0b', '#fffbeb'],
+      ['#ef4444', '#fb7185', '#fde68a'],
+      ['#38bdf8', '#2dd4bf', '#e0f2fe'],
+      ['#f472b6', '#c084fc', '#fae8ff'],
+      ['#4ade80', '#fde047', '#dcfce7'],
+    ];
+
+    const particles = [];
+
+    const spawnBurst = (cx, cy) => {
+      const palette = palettes[Math.floor(Math.random() * palettes.length)];
+      const count = 64 + Math.floor(Math.random() * 34);
+      for (let i = 0; i < count; i += 1) {
+        const angle = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.14;
+        const speed = 2.2 + Math.random() * 7.8;
+        particles.push({
+          x: cx,
+          y: cy,
+          vx: Math.cos(angle) * speed,
+          vy: Math.sin(angle) * speed,
+          alpha: 1,
+          decay: 0.012 + Math.random() * 0.014,
+          radius: 2.2 + Math.random() * 3.4,
+          color: palette[i % palette.length],
+          gravity: 0.065,
+        });
+      }
+    };
+
+    const fireSalvo = (burstCount) => {
+      const w = fireworksCanvas.width;
+      const h = fireworksCanvas.height;
+      for (let b = 0; b < burstCount; b += 1) {
+        const cx = w * (0.1 + Math.random() * 0.8);
+        const cy = h * (0.12 + Math.random() * 0.56);
+        spawnBurst(cx, cy);
+      }
+    };
+
+    // 开场瞬间 5 朵齐放 + 持续连环烟花
+    fireSalvo(5);
+    fireworksTimerId = setInterval(() => {
+      fireSalvo(2 + Math.floor(Math.random() * 2));
+    }, 680);
+
+    const tick = () => {
+      if (ascendOverlay.hidden) {
+        stopFireworks();
+        return;
+      }
+      ctx.globalCompositeOperation = 'destination-out';
+      ctx.fillStyle = 'rgba(0, 0, 0, 0.18)';
+      ctx.fillRect(0, 0, fireworksCanvas.width, fireworksCanvas.height);
+
+      ctx.globalCompositeOperation = 'lighter';
+      for (let i = particles.length - 1; i >= 0; i -= 1) {
+        const p = particles[i];
+        p.vx *= 0.985;
+        p.vy = p.vy * 0.985 + p.gravity;
+        p.x += p.vx;
+        p.y += p.vy;
+        p.alpha -= p.decay;
+
+        if (p.alpha <= 0) {
+          particles.splice(i, 1);
+          continue;
+        }
+
+        ctx.globalAlpha = Math.max(0, p.alpha);
+        ctx.fillStyle = p.color;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.radius, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.globalAlpha = 1;
+      ctx.globalCompositeOperation = 'source-over';
+
+      fireworksRafId = requestAnimationFrame(tick);
+    };
+
+    fireworksRafId = requestAnimationFrame(tick);
   }
 
   function undoLastRound() {
