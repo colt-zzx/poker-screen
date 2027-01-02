@@ -247,9 +247,9 @@ body {
 }
 
 .help-list-large {
-  list-style: none;
+  list-style: disc;
   margin: 0;
-  padding-left: 0;
+  padding-left: 22px;
   display: flex;
   flex-direction: column;
   gap: 10px;
