@@ -263,11 +263,16 @@ body {
 }
 
 .help-modal-footer {
+  flex-direction: column;
   align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  padding-top: 8px;
+  justify-content: center;
+  gap: 10px;
+  padding-top: 10px;
   border-top: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.help-modal-footer .modal-btn {
+  min-width: 140px;
 }
 
 .help-version-meta {
